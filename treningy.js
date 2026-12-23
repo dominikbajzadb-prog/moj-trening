@@ -8,7 +8,7 @@
 // Hrudník: hrudstroj, bench, cinkyhrud, pecdeck
 // Chrbát:  kladka, veslo, cinkaveslo
 // Ramená:  ramstroj, ramena, upaz
-// Biceps:  biceps, kladivo, bicepskladka
+// Biceps:  biceps, bicepsos, kladivo, bicepskladka
 // Triceps: triceps, tricepshlava
 // Brucho:  brucho, bruchostroj
 // Nohy:    legpress, predkop, zakop, drep, lytka
