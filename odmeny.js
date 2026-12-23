@@ -7,10 +7,10 @@ window.ODMENY = {
   zisk: {
     trening: 10,      // za deň, v ktorom uložil aspoň toľko sérií, koľko je v „minSerii“
     minSerii: 3,
-    maxZaTyzden: 3,   // koľko tréningov za týždeň sa odmeňuje, aby mal čas aj na oddych
+    maxZaTyzden: 4,   // koľko tréningov za týždeň sa odmeňuje, aby mal čas aj na oddych
     bonusTyzden: 10,  // navyše za druhý tréning v tom istom týždni
     bonusMesiac: 20,  // navyše za každé štyri týždne po sebe s dvomi tréningami
-    trinasty: 13,     // navyše za trinásty tréning, 13 je tatovo obľúbené číslo
+    trinasty: 13,     // navyše za každý trinásty tréning (13., 26., 39. …), 13 je tatovo obľúbené číslo
     cesta: 309,       // navyše za každú dokončenú Cestu na Rysy, jeden token za kilometer
     darcek: 20,       // vianočný darček na začiatok
   },

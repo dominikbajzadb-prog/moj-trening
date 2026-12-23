@@ -244,6 +244,7 @@ body.spr{padding-bottom:100vh;overflow:hidden}body.spr #toast{display:none}
 @media(max-width:359px){.sp:not(.velky){gap:10px;padding-right:10px}.sp:not(.velky) .fg img{height:118px}.sp .bub{padding-inline:13px}.sp .ov .main{padding-inline:16px}}
 .cesta{margin-bottom:24px}.cesta .ch{align-items:flex-start}.cesta svg{display:block;width:100%;height:auto;padding:8px 14px 0;border:0}.scena2{display:block;width:100%;height:280px;touch-action:pan-y;cursor:grab}.cesta>.m{padding:12px 20px 14px;border-top:1px solid var(--line)}.cesta .km{font:500 13px/1.4 var(--num);color:var(--soft);white-space:nowrap}.cesta .km b{font-size:20px;color:var(--ink)}
 .kpi+.cesta,.card+.cesta{margin:12px 0}.box+.cesta{margin:20px 0 0}
+ul.ako{list-style:none;margin:0;padding:0}.ako li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}.ako li>span:first-child{min-width:0}.ako b{display:block;font-weight:600}.ako .cena{white-space:nowrap;flex:none}.ako+.nav{border-top:1px solid var(--line)}
 .drz{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.drz span{position:relative}.drz::before{content:'';position:absolute;inset:0;background:var(--zle);opacity:.3;transform:scaleX(0);transform-origin:left;transition:transform .2s}.drz.on::before{transform:scaleX(1);transition:transform 4s linear}#drzm{text-align:center;margin:0}#drzm{min-height:20px}.zoz{list-style:disc;margin:8px 0;padding-left:22px}.zoz li{padding:2px 0}
 .red{color:var(--zle);background:var(--zlebg);border-color:var(--zlebg)}
 p.red{border-radius:var(--rad);padding:12px 16px;margin-top:16px}
@@ -383,13 +384,23 @@ const O=window.ODMENY||{}, zn=(k,d)=>{const x=+O.zisk?.[k];return x>=0?x:d};if(!
 const ZA=zn('trening',10), MINS=Math.max(1,zn('minSerii',3)), MAXT=zn('maxZaTyzden',3), BT=zn('bonusTyzden',10), BM=zn('bonusMesiac',20), DAR=zn('darcek',0), B13=zn('trinasty',0), ZC=zn('cesta',0);
 const ODM=(Array.isArray(O.odmeny)?O.odmeny:[]).filter(o=>o&&o.nazov&&+o.cena>0).map(o=>({id:String(o.id||o.nazov),nazov:String(o.nazov),popis:String(o.popis||''),cena:+o.cena})).sort((a,b)=>a.cena-b.cena);
 const tokenov=n=>pl(n,'token','tokeny','tokenov'), COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 6.6 1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z" fill="#fff"/></svg>';
-function earned(){let sum=DAR+jazd()*ZC;const l=[...byDay(db.sets)].filter(([,d])=>d.length>=MINS).map(([k])=>k);if(!l.length)return sum;if(l.length>=13)sum+=B13;
+function earned(){let sum=DAR+jazd()*ZC;const l=[...byDay(db.sets)].filter(([,d])=>d.length>=MINS).map(([k])=>k);if(!l.length)return sum;sum+=Math.floor(l.length/13)*B13;
  const days=new Set(l),w=new Date([...days].sort()[0]+'T12:00'),end=Date.now()+864e5;w.setDate(w.getDate()-(w.getDay()+6)%7);
  for(let row=0;+w<=end;w.setDate(w.getDate()+7)){let n=0;for(let i=0;i<7;i++){const d=new Date(w);d.setDate(d.getDate()+i);if(days.has(dkey(d)))n++}
   sum+=Math.min(n,MAXT)*ZA;if(n>1){sum+=BT;if(++row%4===0)sum+=BM}else row=0}
  return sum}
 // Každá odmena sa dá vybrať iba raz. Uvoľní sa, keď výber zruší; nová odmena v odmeny.js potrebuje nové id.
 const vybrana=o=>db.kupy.some(k=>k.odm?k.odm===o.id:k.nazov===o.nazov);
+// Vysvetlenie, za čo sú tokeny. Čísla sa berú z odmeny.js, takže sa po zmene pravidiel upraví samo.
+function akoTokeny(){const n=[...byDay(db.sets).values()].filter(d=>d.length>=MINS).length,do13=13-n%13,vzor=Math.min(3,MAXT),
+ r=(t,c,p)=>`<li><span><b>${t}</b><span class="m">${p}</span></span><span class="cena">${COIN}${c}</span></li>`;
+ return `<ul class="ako">${r('Za tréning','+'+ZA,`Zapíš aspoň ${serie(MINS).replace('séria','sériu')} za deň. Počítajú sa najviac ${pl(MAXT,'tréning','tréningy','tréningov')} za týždeň.`)}
+ ${BT?r('Za druhý tréning v týždni','+'+BT,'Dostaneš ich navyše, raz za týždeň.'):''}
+ ${BM?r('Za 4 týždne po sebe','+'+BM,'V každom z nich musíš mať aspoň 2 tréningy.'):''}
+ ${B13?r('Za každý 13. tréning','+'+B13,do13===1?'Ďalší tréning je trinásty!':`Tvoje číslo. Najbližší je o ${pl(do13,'tréning','tréningy','tréningov')}.`):''}
+ ${ZC&&CE?r('Za celú cestu na Rysy','+'+ZC,'Vždy, keď prídeš z Trnavy až do cieľa.'):''}
+ ${HRA?r('Za minihru',`${HP?'−'+HP+' až ':''}+${HV}`,`Hrá sa v deň tréningu. Keď vyhráš, tokeny získaš${HP?', keď prehráš, stratíš':''}.`):''}</ul>
+ <div class="nav"><p><b>Príklad:</b> za ${pl(vzor,'tréning','tréningy','tréningov')} v jednom týždni získaš ${tokenov(vzor*ZA+(vzor>1?BT:0))}${vzor>1&&BT?`, teda ${vzor} × ${ZA} a ${BT} navyše`:''}.</p><p>Týždeň sa ráta od pondelka do nedele. Na tom, akú váhu dvíhaš, nezáleží.</p></div>`}
 const wallet=()=>Math.max(0,earned()+db.hry.reduce((a,h)=>a+h.d,0)-db.kupy.reduce((a,k)=>a+k.cena,0));
 // CESTA NA RYSY: každá séria je kúsok trasy cyklojazdy Trnava – Rysy. Trasa je v texty.js (cesta), po cieli sa ide odznova.
 const CE=(z=>z&&Array.isArray(z.zastavky)&&z.zastavky.length>1?{nazov:String(z.nazov||'Moja cesta'),krok:+z.kmZaSeriu>0?+z.kmZaSeriu:1,z:z.zastavky.map(([km,n,m,o])=>({km:+km||0,n:String(n),m:+m||0,o}))}:null)(X.cesta);
@@ -478,7 +489,7 @@ function shop(){
  <section class="card"><div class="zost">${COIN}<span><span class="k">Máš</span><b>${tokenov(m)}</b></span></div>${ciel?`<div class="dalej"><span class="pas"><i style="width:${m/ciel.cena*100}%"></i></span><span class="m">Najbližšia odmena: ${esc(ciel.nazov)}, chýba ${tokenov(ciel.cena-m)}</span></div>`:''}${HRA?`<button class="r" data-go="hra"><span>Minihry<span class="m">${canAny()?'dnes môžeš hrať o tokeny':VOLNO?'bez tokenov môžeš hrať stále':todays().length>=MINS?'dnes už odohrané':'odomknú sa po tréningu'}</span></span>${ico.chev}</button>`:''}</section>
  ${mam.length?`<div class="sec"><span class="k">Vybrané odmeny</span></div><div class="card">${mam.map(k=>`<button class="r" data-kupa="${k.id}"><span>${esc(k.nazov)}<span class="m">vybrané ${dm(k.t)}</span></span>${ico.chev}</button>`).join('')}</div>`:''}
  <div class="sec"><span class="k">Odmeny</span></div><div class="card">${volne.length?'':`<p class="nav">${esc(X.bezOdmien||'Všetky odmeny sú vybrané.')}</p>`}${volne.map(o=>`<button class="r" data-odm="${ODM.indexOf(o)}"><span>${esc(o.nazov)}<span class="m">${m>=o.cena?'máš dosť tokenov':'chýba '+tokenov(o.cena-m)}</span></span><span class="cena">${COIN}${o.cena}</span></button>`).join('')}</div>
- <section class="card gap"><details><summary>Ako získam tokeny${ico.chev}</summary><div class="nav"><p>Tréning aspoň s ${MINS} sériami: ${tokenov(ZA)}, najviac ${MAXT}× za týždeň.</p>${BT?`<p>Druhý tréning v tom istom týždni: ešte ${BT} navyše.</p>`:''}${BM?`<p>Štyri týždne po sebe aspoň s dvomi tréningami: ešte ${BM} navyše.</p>`:''}${HRA?`<p>Minihra v deň tréningu: môžeš získať najviac ${HV} alebo stratiť ${HP}.</p>`:''}${B13?`<p>Za trinásty tréning: ${B13} navyše.</p>`:''}${ZC&&CE?`<p>Za každú dokončenú cestu na Rysy: ${ZC} navyše.</p>`:''}<p>Za ťažšie váhy sa tokeny nedávajú.</p></div></details></section>
+ <section class="card gap"><details><summary>Ako získam tokeny${ico.chev}</summary>${akoTokeny()}</details></section>
  ${old.length?`<div class="sec"><span class="k">Už využité</span></div><div class="card">${old.map(k=>`<div class="r"><span>${esc(k.nazov)}<span class="m">${dm(k.hotovo)}</span></span>${ico.check}</div>`).join('')}</div>`:''}</div>`;
 }
 // MINIHRY: o tokeny iba v deň tréningu a obmedzený počet pokusov za deň (odmeny.js, pokusov).
