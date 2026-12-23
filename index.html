@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f8f9ff">
+<meta name="color-scheme" content="light dark">
 <script>
 // Vzhľad: svetly (predvolený), tmavy alebo telefon. Nastaví sa pred vykreslením, aby obrazovka neblikla.
 {const M=matchMedia('(prefers-color-scheme:dark)'),K='moj-trening-vzhlad';let v='svetly';try{v=localStorage.getItem(K)||v}catch{}
@@ -30,8 +31,11 @@ window.vzhlad=n=>{if(n){v=n;try{localStorage.setItem(K,n)}catch{}daj()}return v}
 @font-face{font-family:'Inter';src:url(pisma/inter-latin.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+2190-2193,U+2212}
 :root,.osl{--p:#0037b0;--pt:#0037b0;--bg:#f8f9ff;--card:#fff;--low:#eff4ff;--mid:#e5eeff;--ink:#0b1c30;--soft:#434655;--line:#c4c5d7;--acc:#ff6b00;--acct:#c94300;--kruh:#ff6b00;--trasa:#b9c7e8;--blik:#ffd9bf;--zle:#93000a;--zlebg:#ffdad6}
 :root{color-scheme:only light;--naacc:#0b1c30;--rad:14px;--num:'Inter',system-ui,Roboto,sans-serif;--disp:'Bricolage Grotesque','DM Sans',sans-serif}
+/* Niektoré prehliadače (Samsung Internet) prefarbujú každú stránku, ktorá tmavý režim nepozná. Zistia to podľa značky
+   color-scheme v hlavičke a podľa tohto pravidla. O skutočných farbách rozhoduje iba voľba v nastaveniach. */
+@media(prefers-color-scheme:dark){:root:not(.tma){color-scheme:only light;background-color:#f8f9ff}}
 /* Tmavý režim. Farby sa menia iba tu, --p je modrá výplň a --pt modrý text a ikony. Oslava v cieli (.osl) ostáva svetlá. */
-:root.tma{color-scheme:dark;--p:#2f62e6;--pt:#9db7ff;--bg:#0c1322;--card:#161f34;--low:#121a2d;--mid:#212e4c;--ink:#e9eef9;--soft:#adb7cb;--line:#33415f;--acc:#ff7a1a;--acct:#ff9d5c;--kruh:#d45500;--trasa:#4d6192;--blik:#7a3a0c;--zle:#ffb4ab;--zlebg:#4f1d1c}
+:root.tma{color-scheme:only dark;--p:#2f62e6;--pt:#9db7ff;--bg:#0c1322;--card:#161f34;--low:#121a2d;--mid:#212e4c;--ink:#e9eef9;--soft:#adb7cb;--line:#33415f;--acc:#ff7a1a;--acct:#ff9d5c;--kruh:#d45500;--trasa:#4d6192;--blik:#7a3a0c;--zle:#ffb4ab;--zlebg:#4f1d1c}
 .tma .pic img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}.tma .pic{background:#111a2e;isolation:isolate}.tma .pohar.tien{filter:brightness(0) invert(1);opacity:.2}.tma dialog::backdrop{background:#000b}.tma #toast{background:#31415f;border:1px solid #4a5c80}.tma .svet{box-shadow:0 0 0 200vmax #000000b8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
