@@ -52,7 +52,7 @@ window.TEXTY = {
     cesta: { nadpis: `Trnava – Rysy, poznáš?`, text: `Posunieš sa po každom tréningu. Keď cvičíš aspoň trikrát za týždeň, vietor do chrbta ti pridá kilometre navyše.` },
     graf: { nadpis: `Tvoj pokrok`, text: `Graf ukazuje, ako ti pri cviku rastie váha. Nižšie sú opakovania a hore si vyberieš iný cvik.` },
     tokeny: { nadpis: `A teraz odmeny`, text: `Za tréningy dostávaš tokeny. Ťukni na Tokeny.` },
-    odmeny: { nadpis: `Toto sú skutočné odmeny`, text: `Keď nazbieraš dosť tokenov, ťukneš na odmenu a kúpiš si ju. Napríklad raňajky so mnou.` },
+    odmeny: { nadpis: `Toto sú skutočné odmeny`, text: `Keď nazbieraš dosť tokenov, vymeníš ich za odmenu. Napríklad za spoločné raňajky.` },
     minihry: { nadpis: `Tokeny sa dajú aj vyhrať`, text: `Ťukni na Minihry.` },
     hry: { nadpis: `Nedaj sa trénerovi`, text: `Kto zvládol 5 proti 5, zvládne aj jeho. Po tréningu si s ním raz za deň zahráš o tokeny. Pre zábavu hraj, koľko chceš.` },
     koniec: { nadpis: `A to je všetko`, text: `Toto bola iba skúška, tvoje záznamy začínajú načisto. Sprievodcu si vieš pustiť znova, je dole na úvode v Zálohe a nastaveniach. Držím ti palce!`, podpis: `Dominik` },

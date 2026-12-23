@@ -1,6 +1,6 @@
-// ODMENY: tokeny za cvičenie a čo sa za ne dá kúpiť. Dá sa upravovať priamo na GitHube.
+// ODMENY: tokeny za cvičenie a aké odmeny sa za ne dajú vybrať. Dá sa upravovať priamo na GitHube.
 //  - riadok s odmenou môžeš pridať, vymazať alebo zmeniť; id každej odmeny musí byť iné
-//  - zmena ceny neovplyvní odmeny, ktoré si už kúpil
+//  - zmena ceny neovplyvní odmeny, ktoré si už vybral
 //  - zmena počtu tokenov v časti „zisk“ prepočíta aj staršie tréningy
 window.ODMENY = {
   zisk: {
@@ -15,13 +15,13 @@ window.ODMENY = {
   },
 
   odmeny: [
-    { id: 'kava', nazov: 'Káva s Dominikom', popis: 'Platí Dominik. Koláč je v cene.', cena: 40 },
-    { id: 'film', nazov: 'Filmový večer', popis: 'Film vyberáš ty, Dominik donesie niečo pod zub.', cena: 60 },
-    { id: 'ranajky', nazov: 'Raňajky s Dominikom', popis: 'Doma alebo vonku, ako si povieš.', cena: 80 },
-    { id: 'auto', nazov: 'Umyté auto', popis: 'Dominik ho umyje a povysáva.', cena: 120 },
-    { id: 'vecera', nazov: 'Večera od Dominika', popis: 'Jedlo si vyberieš, Dominik ho uvarí.', cena: 150 },
-    { id: 'vylet', nazov: 'Spoločný výlet', popis: 'Na jeden deň, kam budeš chcieť.', cena: 250 },
-    { id: 'zazitok', nazov: 'Veľký zážitok', popis: 'Zápas, koncert alebo kúpele. Vyberáš ty.', cena: 500 },
+    { id: 'kava', nazov: 'Káva v kaviarni', popis: 'Pozývam ťa na kávu.', cena: 40 },
+    { id: 'film', nazov: 'Večer v kine', popis: 'Pôjdeme spolu do kina.', cena: 60 },
+    { id: 'ranajky', nazov: 'Raňajky v kaviarni', popis: 'Pozývam ťa na raňajky.', cena: 80 },
+    { id: 'auto', nazov: 'Umyté auto', popis: 'Umyjem ti auto zvonka aj zvnútra.', cena: 120 },
+    { id: 'vecera', nazov: 'Večera v reštaurácii', popis: 'Pozývam ťa na večeru.', cena: 150 },
+    { id: 'vylet', nazov: 'Celodenný výlet', popis: 'Pôjdeme spolu na výlet na celý deň.', cena: 250 },
+    { id: 'zazitok', nazov: 'Zápas alebo koncert', popis: 'Kúpim nám lístky na zápas alebo koncert.', cena: 500 },
   ],
 
   // Minihry „Chyť trénera“ a „Naháňačka“, o tokeny sa dajú hrať iba v deň, keď cvičil
@@ -34,6 +34,6 @@ window.ODMENY = {
     prehra: 5,       // koľko tokenov stratí po slabej hre
   },
 
-  // Správa, ktorú si môže poslať po kúpe odmeny. Namiesto {odmena} sa doplní jej názov.
-  sprava: `Ahoj Dominik, za cvičenie som si vybral odmenu: {odmena}. Kedy máš čas?`,
+  // Správa, ktorú si môže poslať po výbere odmeny. Namiesto {odmena} sa doplní jej názov.
+  sprava: `Ahoj Dominik, vybral som si odmenu: {odmena}. Kedy máš čas?`,
 };
