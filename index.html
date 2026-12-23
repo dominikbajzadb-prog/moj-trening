@@ -302,7 +302,7 @@ const when=t=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(t)===toda
 const demo=location.hash==='#ukazka';
 const clean=o=>({v:1,bezTrenera:!!o?.bezTrenera,zaloha:+o?.zaloha||0,hot:+o?.hot||0,osl:+o?.osl||0,
  pozn:Object.fromEntries(Object.entries(o?.pozn&&typeof o.pozn==='object'?o.pozn:{}).filter(([,v])=>typeof v==='string'&&v).map(([k,v])=>[k,v.slice(0,200)])),
- kupy:(Array.isArray(o?.kupy)?o.kupy:[]).filter(k=>k&&k.id&&k.nazov&&+k.cena>=0&&isFinite(k.t)).map(k=>({id:String(k.id).replace(/\W/g,''),nazov:String(k.nazov),cena:+k.cena,t:+k.t,hotovo:+k.hotovo||0})),
+ kupy:(Array.isArray(o?.kupy)?o.kupy:[]).filter(k=>k&&k.id&&k.nazov&&+k.cena>=0&&isFinite(k.t)).map(k=>({id:String(k.id).replace(/\W/g,''),nazov:String(k.nazov),cena:+k.cena,t:+k.t,hotovo:+k.hotovo||0,...(k.odm?{odm:String(k.odm)}:{})})),
  hry:(Array.isArray(o?.hry)?o.hry:[]).filter(h=>h&&isFinite(h.t)).map(h=>({t:+h.t,n:+h.n||0,d:+h.d||0,k:h.k?1:0,g:h.g==='b'?'b':'c'})),
  naj:Object.fromEntries(['b','c'].map(g=>[g,Math.max(0,Math.floor(+o?.naj?.[g])||0)])),
  own:(Array.isArray(o?.own)?o.own:[]).filter(e=>e&&typeof e.id==='string'&&e.name).map(e=>({id:e.id.replace(/[^\w-]/g,''),name:String(e.name),group:GROUPS.includes(e.group)?e.group:'Ostatné'})),
@@ -318,11 +318,13 @@ const PLANS=(Array.isArray(T.treningy)?T.treningy:[]).filter(p=>p&&p.id).map(p=>
 const REST=Math.max(10,+T.prestavka||90);
 // Oddych pri cviku: čo si nastavil sám, inak predvolený z cviky.js, inak prestavka z treningy.js
 const oddych=(id=location.hash.slice(6))=>db.odd[id]||PRESET.find(e=>e.id===id)?.oddych||REST;
+// Vymyslené tréningy pre sprievodcu a ukážku, nezávisia od súboru treningy.js
+const VZOR=[['A','hrudstroj','cinkyhrud','pecdeck','triceps','brucho','legpress'],['B','kladka','veslo','biceps','kladivo','bruchostroj','zakop'],['C','hrudstroj','kladka','ramstroj','upaz','brucho','predkop']].map(([id,...l])=>({id,list:l.map(ex=>({ex}))}));
 let db=clean({}), broken=false;
 if(demo)db=clean({...sample(),obl:['hrudstroj','kladka','legpress']});
 else try{const raw=localStorage.getItem(KEY);if(raw)db=clean(JSON.parse(raw))}catch{broken=true;try{localStorage.setItem(KEY+'-poskodene',localStorage.getItem(KEY))}catch{}}
 function sample(){const o={sets:[],feel:[],runs:[]},w={legpress:60,hrudstroj:25,cinkyhrud:8,pecdeck:20,kladka:30,veslo:30,ramstroj:15,upaz:3,predkop:20,zakop:20,biceps:6,kladivo:6,triceps:15,bruchostroj:15};
- PLANS.length&&[...Array(11)].forEach((_,k)=>{const p=PLANS[k%PLANS.length],d=new Date();d.setDate(d.getDate()-Math.round((11-k)*2.4));d.setHours(17,0,0,0);o.runs.push({plan:p.id,t:+d,end:+d+3e6});
+ [...Array(11)].forEach((_,k)=>{const p=VZOR[k%VZOR.length],d=new Date();d.setDate(d.getDate()-Math.round((11-k)*2.4));d.setHours(17,0,0,0);o.runs.push({plan:p.id,t:+d,end:+d+3e6});
   p.list.forEach((c,j)=>{const st=PRESET.find(e=>e.id===c.ex).krok,v=(w[c.ex]||0)+(st>1?st*Math.floor(k/3):Math.floor(k/6)*st);for(let i=0;i<(j<3?3:2);i++)o.sets.push({id:'u'+k+'x'+j+'x'+i,ex:c.ex,w:v,r:10+(k%2),t:+d+j*6e5+i*12e4});o.feel.push({ex:c.ex,t:+d+j*6e5+3e5,f:j===0?1:2})})});return o}
 function save(){if(demo||spr)return true;try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Pozor, záznam sa nepodarilo uložiť do telefónu.');return false}}
 
@@ -386,6 +388,8 @@ function earned(){let sum=DAR+jazd()*ZC;const l=[...byDay(db.sets)].filter(([,d]
  for(let row=0;+w<=end;w.setDate(w.getDate()+7)){let n=0;for(let i=0;i<7;i++){const d=new Date(w);d.setDate(d.getDate()+i);if(days.has(dkey(d)))n++}
   sum+=Math.min(n,MAXT)*ZA;if(n>1){sum+=BT;if(++row%4===0)sum+=BM}else row=0}
  return sum}
+// Každá odmena sa dá vybrať iba raz. Uvoľní sa, keď výber zruší; nová odmena v odmeny.js potrebuje nové id.
+const vybrana=o=>db.kupy.some(k=>k.odm?k.odm===o.id:k.nazov===o.nazov);
 const wallet=()=>Math.max(0,earned()+db.hry.reduce((a,h)=>a+h.d,0)-db.kupy.reduce((a,k)=>a+k.cena,0));
 // CESTA NA RYSY: každá séria je kúsok trasy cyklojazdy Trnava – Rysy. Trasa je v texty.js (cesta), po cieli sa ide odznova.
 const CE=(z=>z&&Array.isArray(z.zastavky)&&z.zastavky.length>1?{nazov:String(z.nazov||'Moja cesta'),krok:+z.kmZaSeriu>0?+z.kmZaSeriu:1,z:z.zastavky.map(([km,n,m,o])=>({km:+km||0,n:String(n),m:+m||0,o}))}:null)(X.cesta);
@@ -469,11 +473,11 @@ function cestaScena(){if(CS){cancelAnimationFrame(CS.raf);CS.io?.disconnect();CS
  cv.onpointermove=e=>{if(!z)return;const dx=(e.clientX-z.x)*1.6;if(Math.abs(dx)>6)z.m=1;if(z.m){q.tah=1;q.x=Math.max(-W*.2,Math.min(c*KM+W*.3-W,z.o-dx));q.kresli()}};
  cv.onpointerup=()=>{if(z&&!z.m){q.tah=0;q.x=naKam(q.km);q.kresli()}z=null};cv.onpointercancel=()=>{z=null}}
 function shop(){
- const m=wallet(),ciel=ODM.find(o=>o.cena>m),mam=db.kupy.filter(k=>!k.hotovo).sort((a,b)=>b.t-a.t),old=db.kupy.filter(k=>k.hotovo).sort((a,b)=>b.hotovo-a.hotovo);
+ const m=wallet(),volne=ODM.filter(o=>!vybrana(o)),ciel=volne.find(o=>o.cena>m),mam=db.kupy.filter(k=>!k.hotovo).sort((a,b)=>b.t-a.t),old=db.kupy.filter(k=>k.hotovo).sort((a,b)=>b.hotovo-a.hotovo);
  app.innerHTML=topbar()+`<div class="w">${hero('Tokeny','<span class="k b">Za cvičenie</span>')}${hint('minca','odmeny')}
  <section class="card"><div class="zost">${COIN}<span><span class="k">Máš</span><b>${tokenov(m)}</b></span></div>${ciel?`<div class="dalej"><span class="pas"><i style="width:${m/ciel.cena*100}%"></i></span><span class="m">Najbližšia odmena: ${esc(ciel.nazov)}, chýba ${tokenov(ciel.cena-m)}</span></div>`:''}${HRA?`<button class="r" data-go="hra"><span>Minihry<span class="m">${canAny()?'dnes môžeš hrať o tokeny':VOLNO?'bez tokenov môžeš hrať stále':todays().length>=MINS?'dnes už odohrané':'odomknú sa po tréningu'}</span></span>${ico.chev}</button>`:''}</section>
  ${mam.length?`<div class="sec"><span class="k">Vybrané odmeny</span></div><div class="card">${mam.map(k=>`<button class="r" data-kupa="${k.id}"><span>${esc(k.nazov)}<span class="m">vybrané ${dm(k.t)}</span></span>${ico.chev}</button>`).join('')}</div>`:''}
- <div class="sec"><span class="k">Odmeny</span></div><div class="card">${ODM.map((o,i)=>`<button class="r" data-odm="${i}"><span>${esc(o.nazov)}<span class="m">${m>=o.cena?'máš dosť tokenov':'chýba '+tokenov(o.cena-m)}</span></span><span class="cena">${COIN}${o.cena}</span></button>`).join('')}</div>
+ <div class="sec"><span class="k">Odmeny</span></div><div class="card">${volne.length?'':`<p class="nav">${esc(X.bezOdmien||'Všetky odmeny sú vybrané.')}</p>`}${volne.map(o=>`<button class="r" data-odm="${ODM.indexOf(o)}"><span>${esc(o.nazov)}<span class="m">${m>=o.cena?'máš dosť tokenov':'chýba '+tokenov(o.cena-m)}</span></span><span class="cena">${COIN}${o.cena}</span></button>`).join('')}</div>
  <section class="card gap"><details><summary>Ako získam tokeny${ico.chev}</summary><div class="nav"><p>Tréning aspoň s ${MINS} sériami: ${tokenov(ZA)}, najviac ${MAXT}× za týždeň.</p>${BT?`<p>Druhý tréning v tom istom týždni: ešte ${BT} navyše.</p>`:''}${BM?`<p>Štyri týždne po sebe aspoň s dvomi tréningami: ešte ${BM} navyše.</p>`:''}${HRA?`<p>Minihra v deň tréningu: môžeš získať najviac ${HV} alebo stratiť ${HP}.</p>`:''}${B13?`<p>Za trinásty tréning: ${B13} navyše.</p>`:''}${ZC&&CE?`<p>Za každú dokončenú cestu na Rysy: ${ZC} navyše.</p>`:''}<p>Za ťažšie váhy sa tokeny nedávajú.</p></div></details></section>
  ${old.length?`<div class="sec"><span class="k">Už využité</span></div><div class="card">${old.map(k=>`<div class="r"><span>${esc(k.nazov)}<span class="m">${dm(k.hotovo)}</span></span>${ico.check}</div>`).join('')}</div>`:''}</div>`;
 }
@@ -714,7 +718,7 @@ function home(){
  <div class="part"><button data-go="oblubene"><span class="obl">${ico.star}</span>Obľúbené<span class="m">${oblubene().length?cviky(oblubene().length):'pridaj hviezdičkou'}</span></button>${GROUPS.map((g,i)=>{const n=list.filter(e=>e.group===g);if(!n.length)return'';const l=db.sets.filter(s=>exo(s.ex).group===g);return `<button data-go="partia-${i}">${g}<span class="m">${l.length?ago(Math.max(...l.map(s=>s.t))):cviky(n.length)}</span></button>`}).join('')}</div>
  ${t.length&&!skoncene()?`<div class="sec"><span class="k">Dnešné cviky</span><span class="m">${serie(t.length)}</span></div><section class="card">${exRows(t)}</section>`:''}
  ${needBackup()?`<div class="sec"><span class="k">Záloha</span></div><div class="card"><p class="nav">Záznamy sú iba v tomto telefóne. Odlož si ich pre istotu aj inde.</p><button class="r" data-act="backup"><span>Uložiť zálohu</span>${ico.chev}</button></div>`:''}
- ${PLANS.length?`<div class="sec"><span class="k">Hotové tréningy, ak chceš</span></div><div class="card">${PLANS.filter(p=>p.id!==r?.plan).map(p=>`<button class="r" data-start="${p.id}"><span>${esc(p.name)}<span class="m">${cviky(p.list.length)}</span></span>${ico.chev}</button>`).join('')}</div>`:''}
+ ${PLANS.length?`<div class="sec"><span class="k">Hotové tréningy, ak chceš</span></div><div class="card">${PLANS.filter(p=>p.id!==r?.plan).map(p=>`<button class="r" data-start="${p.id}"><span>${esc(p.name)}<span class="m">${cviky(p.list.length)}</span></span>${ico.chev}</button>`).join('')}</div>`:X.bezTreningov?`<div class="sec"><span class="k">Hotové tréningy</span></div><div class="card"><p class="nav">${esc(X.bezTreningov)}</p></div>`:''}
  <div class="col"><button class="plain" data-act="more">Záloha a nastavenia</button></div></div>`;
 }
 function workout(){
@@ -890,7 +894,7 @@ const act={
  trener(){db.bezTrenera=!db.bezTrenera;save();dlg.close();render()},
  oblub(){const id=location.hash.slice(6),je=jeObl(id);db.obl=je?db.obl.filter(x=>x!==id):[...db.obl,id];save();document.querySelector('.hv').setAttribute('aria-pressed',!je);hyb(document.querySelector('.hv svg'),{transform:'scale(1)'},je?200:420,{transform:je?'scale(.75)':'scale(1.45) rotate(18deg)'});if(!je)hyb(document.querySelector('.hv'),{boxShadow:'0 0 0 0 #ff6b0080'},450,{boxShadow:'0 0 0 12px #ff6b0000'});toast(je?'Cvik už nie je v obľúbených.':'Cvik je v obľúbených, nájdeš ho na úvode.')},
  vitaj(){welcome()},sprdal(){spr.i<spr.l.length-1?sprKrok(spr.i+1):sprKoniec()},sprkon(){sprKoniec()},hraj(){hraj()},volno(){hraj(1)},pokr(){if(G?.on){G.pauza=false;odpocet(3)}},
- kup(){const o=cur;if(wallet()<o.cena)return;const k={id:uid(),nazov:o.nazov,cena:o.cena,t:Date.now(),hotovo:0};db.kupy.push(k);if(!save()){db.kupy.pop();return}render();voucher(k.id)},
+ kup(){const o=cur;if(wallet()<o.cena||vybrana(o))return;const k={id:uid(),odm:o.id,nazov:o.nazov,cena:o.cena,t:Date.now(),hotovo:0};db.kupy.push(k);if(!save()){db.kupy.pop();return}render();voucher(k.id)},
  vratodm(){const k=cur;db.kupy=db.kupy.filter(x=>x!==k);save();dlg.close();render();toast('Tokeny máš späť.',()=>{db.kupy.push(k);save()})},
  vyuzite(){const k=cur;k.hotovo=Date.now();save();dlg.close();render();toast('Dúfam, že to stálo za to.',()=>{k.hotovo=0;save()})},
  async posli(){const text=String(O.sprava||'{odmena}').replace('{odmena}',()=>cur.nazov);if(!framed&&navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
@@ -947,7 +951,7 @@ let day=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauza();else if(G?.on)return;if(!document.hidden&&day!==today()){day=today();novyDen();calM=calD=null;if(!dlg.open)render()}});
 let rw=innerWidth;addEventListener('resize',()=>{if(G?.on&&$('platno')){rozmer();kresli()}if(innerWidth!==rw){rw=innerWidth;if($('line'))progress()}});
 
-if(!PLANS.length&&window.TRENINGY&&!warn.length)warn.push('V súbore treningy.js nie je žiadny tréning.');
+if(!Array.isArray(T.treningy)&&window.TRENINGY&&!warn.length)warn.push('V súbore treningy.js nie je žiadny tréning.');
 $('demo').hidden=!demo;
 if(demo)history.replaceState(null,'','#cvicit');
 else if(!location.hash)try{const p=JSON.parse(localStorage.getItem(POS));if(p&&Date.now()-p.t<36e5&&p.h.startsWith('#cvik-')){draft=p.draft||{};history.replaceState(null,'','#cvicit');location.hash=p.h;if(p.rest>Date.now())startRest(Math.ceil((p.rest-Date.now())/1000))}}catch{}

@@ -58,6 +58,12 @@ window.TEXTY = {
     koniec: { nadpis: `A to je všetko`, text: `Toto bola iba skúška, tvoje záznamy začínajú načisto. Sprievodcu si vieš pustiť znova, je dole na úvode v Zálohe a nastaveniach. Držím ti palce!`, podpis: `Dominik` },
   },
 
+  // Ukáže sa na úvode, kým v treningy.js nie je žiadny hotový tréning
+  bezTreningov: `Zatiaľ tu nič nie je. Keď ti Dominik pripraví tréning, nájdeš ho tu.`,
+
+  // Ukáže sa medzi odmenami, keď si už každú vybral
+  bezOdmien: `Vybral si si všetky odmeny. Dominik ti pripraví ďalšie.`,
+
   // Do tohto dňa vrátane ostávajú prvé hlášky, od ďalšieho dňa sa každý deň menia
   prveHlaskyDo: `2026-12-24`,
 

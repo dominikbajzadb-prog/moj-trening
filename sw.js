@@ -1,5 +1,5 @@
 // Aplikácia funguje aj bez internetu: najprv sa použije uložená kópia, nová sa stiahne na pozadí.
-const CACHE = 'moj-trening-v63';
+const CACHE = 'moj-trening-v64';
 const FILES = ['./', 'index.html', 'cviky.js', 'treningy.js', 'texty.js', 'odmeny.js', 'trener/mava.webp', 'trener/ukazuje.webp', 'trener/palec.webp', 'trener/oslavuje.webp',
   ...['beh1', 'beh2', 'skrc', 'vyhra', 'bic1', 'bic2', 'bickopec', 'bicciel'].map(f => `tato/${f}.webp`),
   ...['mava', 'dlan', 'ukazuje', 'telefon', 'palec', 'minca', 'boj', 'poklona'].map(f => `sprievodca/${f}.webp`),

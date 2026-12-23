@@ -16,31 +16,33 @@ window.TRENINGY = {
   prestavka: 90, // sekundy medzi sériami, ak cvik nemá vlastný oddych v cviky.js
   rozcvicka: '5 až 10 minút na bicykli alebo chodiacom páse',
 
+  // Zatiaľ bez hotových tréningov. Pridanie alebo vymazanie tréningu nezmení nič, čo si už zapísal.
+  // Vzor: keď z riadkov nižšie vymažeš lomky na začiatku, tréning sa ukáže na úvode.
   treningy: [
-    { id: 'A', nazov: 'Hrudník a triceps', cviky: [
-      'hrudstroj',
-      'cinkyhrud',
-      'pecdeck',
-      'triceps',
-      'brucho',
-      'legpress',
-    ] },
-    { id: 'B', nazov: 'Chrbát a biceps', cviky: [
-      'kladka',
-      'veslo',
-      'biceps',
-      'kladivo',
-      'bruchostroj',
-      'zakop',
-    ] },
-    { id: 'C', nazov: 'Ramená a celé telo', cviky: [
-      'hrudstroj',
-      'kladka',
-      'ramstroj',
-      'upaz',
-      'brucho',
-      'predkop',
-    ] },
+    // { id: 'A', nazov: 'Hrudník a triceps', cviky: [
+    //   'hrudstroj',
+    //   'cinkyhrud',
+    //   'pecdeck',
+    //   'triceps',
+    //   'brucho',
+    //   'legpress',
+    // ] },
+    // { id: 'B', nazov: 'Chrbát a biceps', cviky: [
+    //   'kladka',
+    //   'veslo',
+    //   'biceps',
+    //   'kladivo',
+    //   'bruchostroj',
+    //   'zakop',
+    // ] },
+    // { id: 'C', nazov: 'Ramená a celé telo', cviky: [
+    //   'hrudstroj',
+    //   'kladka',
+    //   'ramstroj',
+    //   'upaz',
+    //   'brucho',
+    //   'predkop',
+    // ] },
   ],
 
   // O koľko kg sa pridáva pri cviku, ak majú stroje v posilňovni iné závažia, napríklad: legpress: 10
