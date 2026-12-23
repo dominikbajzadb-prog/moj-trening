@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Môj tréning</title>
+<meta name="claude:search" content="Jednoduchý tréningový denník do posilňovne v slovenčine. Vedie cvičiaceho tromi tréningami týždenne, pri cviku ukáže obrázok, návrh váhy a časovač prestávky. Ukladá série, rekordy, kalendár tréningov a grafy pokroku. Workout log, gym tracker, zápisník cvičenia.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f8f9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Môj tréning">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Dizajn zo Stitch: chladná modrá, zaoblené karty, okrúhle tlačidlá.
+   Oranžová (--acc): kruh pri nadpise a bodka v hlavičke na každej stránke, inak iba dôležité veci
+   (rekord, odporúčaná váha, bežiaci oddych, dnešok v kalendári, posledný bod grafu, cesta k odmene). */
+@font-face{font-family:'Bricolage Grotesque';src:url(pisma/bricolage-latin-ext.woff2) format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'Bricolage Grotesque';src:url(pisma/bricolage-latin.woff2) format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+2190-2193,U+2212}
+@font-face{font-family:'DM Sans';src:url(pisma/dmsans-latin-ext.woff2) format('woff2');font-weight:100 1000;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'DM Sans';src:url(pisma/dmsans-latin.woff2) format('woff2');font-weight:100 1000;font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+2190-2193,U+2212}
+@font-face{font-family:'Inter';src:url(pisma/inter-latin-ext.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:'Inter';src:url(pisma/inter-latin.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2013-2026,U+2190-2193,U+2212}
+:root{color-scheme:light;--p:#0037b0;--bg:#f8f9ff;--card:#fff;--low:#eff4ff;--mid:#e5eeff;--ink:#0b1c30;--soft:#434655;--line:#c4c5d7;--acc:#ff6b00;--acct:#c94300;--rad:14px;--num:'Inter',system-ui,Roboto,sans-serif;--disp:'Bricolage Grotesque','DM Sans',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 'DM Sans',system-ui,Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid var(--line);border-radius:99px;min-height:48px;padding:8px 20px;font-weight:700;font-size:15px;background:var(--card);transition:background .1s,transform .1s}
+button:active{background:var(--mid);transform:scale(.98)}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.w{max-width:520px;margin:auto;padding-inline:20px}
+.top{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top .w{display:flex;align-items:center;gap:12px;min-height:60px;padding-block:8px;font-weight:700;font-size:18px;line-height:1.25}
+.top .dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}.top .k.b{color:var(--acct)}
+.top .date{margin-left:auto;font:500 13px var(--num);color:var(--soft);background:var(--mid);border:1px solid var(--line);border-radius:99px;padding:4px 12px}
+.top h1{font-size:18px;line-height:1.25}
+.round{width:44px;min-height:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
+.k,.lab{display:block;font:600 14px/1.4 var(--num);color:var(--soft)}
+.b{color:var(--p)}
+.m{font:500 14px/1.45 var(--num);color:var(--soft)}
+.hero{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-top:28px;margin-bottom:20px}
+.hero::before{content:'';position:absolute;left:-8px;top:16px;width:56px;height:56px;border-radius:50%;background:var(--acc)}
+.hero>*{position:relative}
+.hero h1{font:800 32px/1.12 var(--disp);letter-spacing:-.4px;text-wrap:balance}
+.sub{color:var(--soft);margin:-12px 0 20px}
+.sec{display:flex;justify-content:space-between;gap:8px;margin:28px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden}
+.card :focus-visible{outline-offset:-2px}
+.card>*+*{border-top:1px solid var(--line)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px}
+.ch h2{font:700 22px/1.25 var(--disp);letter-spacing:-.2px;margin-top:2px}
+.pill{font:500 13px/1.3 var(--num);background:var(--mid);border-radius:99px;padding:4px 10px;white-space:nowrap;color:var(--soft);flex:none}
+.pill.g,.pill.a{color:var(--p);display:inline-flex;gap:5px;align-items:center}.pill.a{background:var(--acc);color:var(--ink);font-weight:700}.pill svg.i{width:14px;height:14px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;width:100%;text-align:left;min-height:56px;font-weight:600;font-size:16px;line-height:1.35}
+button.r{border-width:0;border-radius:0;transform:none}.card>*+button.r{border-top-width:1px}
+.r .m{display:block;margin-top:2px}.r>svg{color:var(--p)}
+.r.big{font-size:18px;font-weight:700;min-height:58px}
+.foot{background:var(--low);padding:20px}
+.main{width:100%;background:var(--p);border-color:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+.main:active{background:#1d4ed8}
+.wide{width:100%}
+.link{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--mid);min-height:52px;margin-top:28px;text-align:left}.link svg{color:var(--p)}
+.plain{width:100%;border:0;background:none;color:var(--soft);font-weight:500}
+.col:empty{display:none}.col{display:grid;gap:12px;margin-top:20px}
+.gap{margin-top:20px}
+/* Hviezdička obľúbených */
+.hv{margin-left:auto}.hv svg.i{width:24px;height:24px}.hv[aria-pressed=true] svg.i,.obl svg.i{fill:var(--acc);stroke:var(--acc)}
+.obl{display:inline-block;margin-left:6px;vertical-align:-2px}.obl svg.i{display:block;width:16px;height:16px}.part .obl{margin:0 7px 0 0}.part .obl svg.i{width:18px;height:18px}
+.tick{width:26px;height:26px;border:2px solid #747686;border-radius:50%;display:grid;place-items:center;color:transparent;flex:none}.tick svg{width:16px;height:16px}
+[aria-pressed=true] .tick{background:var(--p);border-color:var(--p);color:#fff}
+.pic{background:#f1f7fc}.pic img{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.poz{background:var(--low);text-align:center}.poz .k{padding:6px 2px}.poz .k+.k{border-left:1px solid var(--line)}
+.nav{padding:16px;color:var(--soft);font-size:15px;line-height:1.5}.nav p+p{margin-top:8px}
+details summary{padding:14px 16px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}summary svg{color:var(--p);transform:rotate(90deg)}[open]>summary svg{transform:rotate(-90deg)}
+details>*+*{border-top:1px solid var(--line)}
+/* Vietor do chrbta */
+.vietor{border-top:1px solid var(--line);padding:14px 20px;display:grid;gap:10px}.vietor>div{display:flex;align-items:center;gap:8px}.vietor .ik{color:var(--p);display:flex}.vietor b{font:700 16px/1.3 var(--disp)}.vietor .pill{margin-left:auto}.cesta .vietor svg.i{width:22px;height:22px;padding:0}.vietor .tick svg.i.i{width:16px;height:16px}.vietor .tick.je{background:var(--p);border-color:var(--p);color:#fff}.vd .m{margin-left:4px}
+/* Poháre a oslava v cieli cesty */
+.pohar{display:block;width:84px;height:84px;background:url(cesta/trofeje.webp) 0 0/500% 300% no-repeat}.pohar.tien{filter:brightness(0);opacity:.16}.pohare>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 6px}.pohare>div>*{display:grid;justify-items:center;gap:2px;padding:0;border:0;border-radius:var(--rad);background:none;text-align:center;font-weight:400}.pohare b{font:700 14px/1.4 var(--num);margin-top:6px}.pohare .m{font-size:13px}
+dialog.ciel{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#d7d9e2}
+.osl{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:520px;min-height:100%;margin:auto;padding:calc(26px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;overflow:hidden;isolation:isolate}
+.osl .poz{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;z-index:-1;padding:0}.osl::before{content:"";position:absolute;inset:0 0 auto;height:190px;z-index:-1;background:linear-gradient(#ffffffb3 55%,#fff0)}.osl .k{color:var(--ink)}.osl h2{font-size:36px;line-height:1.1;margin:0}.osl>p{font-weight:600;color:var(--ink)}.vyhra{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;flex:none;margin-top:4px;padding:12px 12px 10px;background:#fffffff2;border-radius:20px}.vyhra .pohar{width:120px;height:120px}.osl .meno{font:700 18px/1.2 var(--disp)}.osl .cena{margin:0}
+.cis{display:flex;width:100%;border-top:1px solid var(--line);margin-top:4px;padding-top:8px}.cis span{flex:1;padding:0 4px;font:500 13px/1.3 var(--num);color:var(--soft)}.cis b{display:block;font-size:22px;color:var(--ink)}
+.osl .bub{width:100%;flex:none;margin-top:auto;padding:10px 14px;text-align:left}.osl .bub::before{left:15%;bottom:-7px;border-width:0 1px 1px 0}
+.partia3{display:flex;justify-content:space-evenly;align-items:flex-end;width:100%;flex:none;margin-top:4px}.bub+.partia3{margin-top:4px}.vyhra+.partia3{margin-top:auto}.partia3 img{height:132px;width:auto}.partia3 .hl{height:172px;aspect-ratio:188/480;background:url(cesta/trofeje.webp) 100% 0/797.9% 187.5% no-repeat}.osl .main{margin:calc(max(19dvh,var(--s,100vw)*.34) - 80px - env(safe-area-inset-bottom,0px)) 0 0;flex:none}
+.konf{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.konf i{position:absolute;top:-16px;width:8px;height:12px;opacity:0}
+@media(max-height:830px){.osl{gap:6px;padding-top:14px}.vyhra{gap:4px;padding-top:8px}.vyhra .pohar{width:92px;height:92px}.partia3 img{height:98px}.partia3 .hl{height:128px}.osl h2{font-size:30px}.osl .bub{padding:7px 12px;font-size:15px}.osl .meno{font-size:16px}}
+@media(max-height:660px){.osl{gap:4px;padding-top:10px}.osl h2{font-size:27px}.vyhra .pohar{width:64px;height:64px}.partia3 img{height:84px}.partia3 .hl{height:110px}}
+@media(min-width:521px){.osl{--s:clamp(340px,55.8dvh,520px);max-width:var(--s)}}
+/* Jemné animácie. V telefóne s vypnutými animáciami sa nespustia, ostatné krátke pohyby robí hyb() nižšie. */
+@media(prefers-reduced-motion:no-preference){
+:root{interpolate-size:allow-keywords}
+details::details-content{height:0;opacity:0;overflow:clip;transition:height .28s ease,opacity .28s ease,content-visibility .28s allow-discrete}
+details[open]::details-content{height:auto;opacity:1}
+summary svg{transition:transform .28s ease}nav span{transition:background .2s,color .2s}.hv svg.i{transition:fill .2s,stroke .2s}
+#toast.on{animation:pris .22s ease-out}dialog[open]{animation:pris .22s ease-out}dialog[open]::backdrop{animation:zjav .22s}
+.box polyline{animation:ciara .7s ease-out}.box circle,.box svg text{animation:zjav .35s .3s backwards}.bar i{animation:pas .5s ease-out}
+dialog.ciel[open]{animation:zjav .4s}.vyhra .pohar{animation:dopad .7s .25s ease-out backwards}.partia3>*{animation:hop .6s .9s ease-out 3}.konf i{animation:pad 4s linear infinite}
+@keyframes dopad{from{opacity:0;transform:translateY(-90px) scale(.6)}60%{opacity:1;transform:translateY(8px) scale(1.08)}80%{transform:translateY(-3px)}}@keyframes pad{0%{opacity:1;transform:none}100%{opacity:1;transform:translateY(105vh) rotate(720deg)}}
+@keyframes pris{from{opacity:0;transform:translateY(14px)}}@keyframes zjav{from{opacity:0}}
+@keyframes ciara{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}@keyframes pas{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+.stat{padding:16px}.stat+.stat{border-left:1px solid var(--line);background:var(--low)}
+.stat b{display:block;font:700 18px/1.4 var(--num)}
+.hist{grid-column:1/-1;border-top:1px solid var(--line)}.hist>summary{justify-content:flex-start;gap:10px;background:var(--mid);padding-block:11px;font:800 19px/1.3 var(--disp)}.hist>summary::before{content:'';width:6px;height:22px;border-radius:99px;background:var(--acc)}.hist>summary svg{margin-left:auto}.hist ol{list-style:none;margin:0;padding:4px 16px 6px 32px}.hist li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.hist li:first-child{border-top:0}.hist li>span:first-child{flex:none}.hist li>span:first-child b{font-weight:500;font-size:15px}.hist .m{display:block}.hist li>span:last-child{text-align:right}.hv2{display:block;font:500 15px/1.5 var(--num);color:var(--soft)}.hv2 b{color:var(--ink);font-weight:600}.hist .plain{margin:0 auto 8px;display:block}
+.min{margin-top:6px;font:700 16px/1.65 var(--num);white-space:nowrap}.min span{font-weight:500;font-size:14px;color:var(--soft)}
+@media(max-width:359px){.min{font-size:15px}.stat{padding-inline:12px}}
+.stat.rada{background:var(--acc);align-content:center}.rada b{font-size:24px;letter-spacing:-.4px}.rada .k,.rada .m{color:var(--ink)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 12px}
+.dnes{margin-top:18px}.dnes header{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dnes button{display:grid;grid-template-columns:5.2em 1fr 1fr 24px;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 14px;border-width:0;border-radius:0;transform:none;text-align:left}.dnes button+button{border-top-width:1px}
+.dnes b{font:700 18px var(--num);white-space:nowrap}.dnes button>.m{white-space:nowrap}.dnes svg.i{width:18px;height:18px;color:var(--soft);justify-self:end}.dnes .rek svg.i{width:24px;height:24px;padding:4px;border-radius:50%;background:var(--acc);color:var(--ink);stroke-width:2.4}
+.dnes button:first-child{background:var(--mid)}
+@media(max-width:359px){.dnes button{padding-inline:10px;gap:4px}.dnes b{font-size:16px}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 10px;display:grid;gap:8px;text-align:center}
+.st label{font:600 14px/1.3 var(--num);color:var(--soft);align-self:center}
+.st div{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.st button{background:var(--mid);width:44px;min-height:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
+.st input{width:100%;height:44px;border:0;background:none;text-align:center;font:700 21px var(--num);letter-spacing:-.6px;padding:0;border-radius:8px}
+#rest{background:var(--low);border:1px solid var(--line);border-radius:var(--rad);margin-top:20px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rest b{display:block;font:700 24px/1.2 var(--num);letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+#rest div{display:flex;gap:8px;flex:none}#rest [hidden]{display:none}#rest button{min-height:44px;padding:6px 14px;font:600 14px var(--num);white-space:nowrap}#rest .round{width:44px;padding:0}#rest>span{white-space:nowrap}
+@media(max-width:359px){#rest{padding-inline:12px}#rest button{padding-inline:11px}#rest .k{font-size:13px}}
+#rest.on b{color:var(--acct)}#rest.end b{color:inherit}
+#rest.float{position:fixed;z-index:2;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom,0px));margin:auto;max-width:520px;border-width:1px 0 0;border-radius:0;display:none}
+#rest.float.on{display:flex}
+body:has(>#rest.on){padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}body:has(>#rest.on) #toast{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+#rest.end{background:var(--p);color:#fff}#rest.end .k{color:#cad3ff}#rest.end button{display:none}
+.feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.feel button{padding:6px 2px;font:500 14px var(--num)}
+.feel [aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
+.set b{font:700 17px var(--num)}.set em{font-style:normal;font-size:14px;color:var(--p);font-weight:600}
+.tr{display:flex;align-items:flex-end;gap:16px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:0;min-height:0;font-weight:500;font-size:16px;line-height:1.4;margin-bottom:22px}
+.tr:active{transform:none;background:none}.tr img{height:112px;width:auto;flex:none}
+.bub{position:relative;flex:1;align-self:center;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 14px}
+.bub::before{content:'';position:absolute;left:-7px;bottom:22px;width:12px;height:12px;background:inherit;border:1px solid var(--line);border-width:0 0 1px 1px;transform:rotate(45deg)}
+.bub .k{margin-bottom:2px}
+details .tr{margin:0;padding:18px 16px 0;background:var(--low)}details .tr img{height:176px}details .bub{margin-bottom:18px}
+@media(prefers-reduced-motion:no-preference){.tr img{animation:hop .5s ease-out}@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-9px)}70%{transform:translateY(0)}85%{transform:translateY(-3px)}}}
+.tr.sm{gap:14px;margin-bottom:20px}.tr.sm img{height:84px}.tr.sm .bub::before{bottom:18px}#odd .tr{margin:16px 0 0}
+.coin{width:22px;height:22px;flex:none;fill:#ffd166;stroke:#8a5a00;stroke-width:1.8;stroke-linejoin:round}
+.tok{width:100%;display:block;border-radius:var(--rad);text-align:left;padding:14px 16px;margin-top:12px;font-weight:600;font-size:16px}
+.tok>span{display:flex;align-items:center;gap:8px}.tok svg.i{margin-left:auto;color:var(--p)}
+.pas{display:block;height:8px;background:var(--mid);border-radius:99px;margin:10px 0 6px;overflow:hidden}.pas i{display:block;height:100%;background:var(--p);border-radius:99px}
+.cena{display:inline-flex;align-items:center;gap:5px;font:700 15px var(--num);white-space:nowrap;flex:none}.cena .coin{width:18px;height:18px}
+.zost{display:flex;align-items:center;gap:12px;padding:18px 20px}.zost .coin{width:40px;height:40px}.zost b{display:block;font:700 28px/1.2 var(--num);letter-spacing:-1px}
+.card>.dalej{padding:0 20px 16px;border-top:0}.dalej .pas{margin-top:0}.dalej .pas i{background:var(--acc)}
+.tok.hr{border-color:var(--p);background:var(--mid)}.tok.hr img{height:64px;margin:-4px 0 -14px;align-self:flex-end}
+.hbar{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}.hbar b{display:block;font:700 24px/1.2 var(--num);color:#fff}.hbar .k,.hbar .m{color:#b7c4ff}
+/* Počas hry sa celá obrazovka stmaví a hracia plocha ju vyplní */
+body.hra{background:#0d1733;padding:0;overflow:hidden;position:fixed;inset:0;display:flex;flex-direction:column}body.hra nav{display:none}
+body.hra .top{background:#0d1733;border-color:#2b3b6b;color:#fff}body.hra .top .k.b{color:#ff9a4d}body.hra .top .round{background:#1b2a54;border-color:#2b3b6b}
+body.hra main{display:flex;flex-direction:column;flex:1;min-height:0}
+.hrac{flex:1;width:100%;min-height:0;display:flex;flex-direction:column;padding-block:14px calc(20px + env(safe-area-inset-bottom,0px));touch-action:none;user-select:none;-webkit-user-select:none}
+.hrac .pas{background:#2b3b6b;margin:10px 0 14px;flex:none}.hrac .pas i{background:#ffd166}
+.skr{position:relative;flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:10px}
+.skr>button{position:relative;container-type:size;min-height:0;padding:0;border:2px solid #5871bd;border-radius:8px;overflow:hidden;background:linear-gradient(#2c4280,#1b2a54);transition:none}
+.skr>button:active{transform:none;background:linear-gradient(#2c4280,#1b2a54)}
+.skr>button::before{content:'';position:absolute;top:9px;left:50%;width:34px;height:12px;margin-left:-17px;border-block:2px solid #ffffff3d}
+.fig{position:absolute;inset:12px 0 0;display:flex;justify-content:center;align-items:flex-start;transform:translateY(110%);transition:transform .11s ease-out;pointer-events:none}
+.von .fig{transform:none}.fig img{height:100%;width:auto;display:block;max-width:none}
+.fig>span{position:relative;flex:none;height:min(165cqh,235cqw);margin-top:max(0px,100cqh - 12px - 235cqw);transform:translateX(-9cqw)}.nik .fig>span{transform:none}.fig .coin{position:absolute;left:88%;top:31%;width:36px;height:36px;margin:-18px 0 0 -18px}.nik .coin{display:none}
+.skr>.chyt{border-color:#22c55e;box-shadow:inset 0 0 0 3px #22c55e}.skr>.zle{border-color:#ff6b6b;box-shadow:inset 0 0 0 3px #ff6b6b}
+.vrch{position:absolute;inset:0;display:grid;place-items:center;background:#0d1733b8;z-index:1;font:800 84px/1 var(--disp);color:#fff}
+.scena{position:relative;flex:1;min-height:0;border-radius:var(--rad);overflow:hidden}.scena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.srd{display:flex;gap:4px}.srd svg{width:26px;height:26px;fill:#ff6b6b}.srd .pr{fill:#2b3b6b}
+.ovl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;flex:none}.ovl button{height:clamp(84px,15vh,130px);border-radius:12px;border:0;background:#0f4be0;color:#fff;font-size:18px;display:grid;place-items:center;align-content:center;gap:6px;touch-action:none;-webkit-touch-callout:none}.ovl button+button{background:#ffd166;color:#0b1c30}.ovl svg.i{width:30px;height:30px;stroke-width:2.6}
+.ovl button:active{filter:brightness(.88)}
+.plny{display:flex;flex-direction:column;min-height:calc(100dvh - 165px);padding-top:20px}
+.art{flex:1 1 0;min-height:120px;max-height:340px;position:relative;overflow:hidden;background:#0d1733;display:flex;gap:10px;justify-content:center;border-bottom:1px solid var(--line)}
+.art .lok{flex:0 1 96px;margin:14px 0;border:2px solid #5871bd;border-radius:8px;background:linear-gradient(#2c4280,#1b2a54);overflow:hidden;position:relative}.art .lok img{position:absolute;left:50%;top:18%;height:max(160px,130%);transform:translateX(-50%)}.art .coin{position:absolute;right:4px;top:14%;width:30px;height:30px}
+.art.b{background:url(hra/podlaha.webp) left bottom/auto 22% repeat-x,url(hra/stena.webp) left top/auto 78% repeat-x}.art.b img{position:absolute;bottom:14%;left:14%;height:min(68%,140px);width:auto}.art.b img+img{left:auto;right:16%;height:min(72%,150px)}.art.b .coin{right:9%;top:auto;bottom:calc(14% + min(40%,84px))}
+.hry{flex:1;display:grid;grid-auto-rows:minmax(190px,1fr);gap:14px}.hry>button{display:flex;flex-direction:column;border-radius:var(--rad);padding:0;overflow:hidden;text-align:left;align-items:stretch}.hry .art{max-height:none;min-height:0;width:100%}.hry .r{flex:none}
+.vysl{text-align:center;display:flex;flex-direction:column;min-height:calc(100dvh - 165px);padding-top:20px}.vysl .bub{flex:none}.vysl .bub::before{left:50%;bottom:auto;top:100%;margin:-6px 0 0 -6px;border-width:0 1px 1px 0}
+.dvaja{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin-top:20px}.dvaja img{height:clamp(150px,32vh,300px);width:auto;max-width:48%;object-fit:contain;object-position:bottom}
+.teraz{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 12px 16px;margin:0 0 24px}.teraz b{display:block;font:700 17px/1.3 var(--disp)}.teraz button{flex:none;min-height:46px;padding:0 16px;background:var(--p);border-color:var(--p);color:#fff;font-size:15px}
+.hot{background:var(--mid);border-color:var(--p);margin:0 0 24px}.hot .tick{background:var(--p);border-color:var(--p);color:#fff}.hot .tick svg.i{color:#fff;margin:0}
+.vysl .kpi{text-align:left}.vysl .col{margin-top:auto;padding-top:20px}
+.part{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.part button{border-radius:var(--rad);text-align:left;padding:14px 16px;min-height:78px;font-size:18px;line-height:1.25}.part .m{display:block;margin-top:4px;letter-spacing:-.2px}
+.part button:last-child:nth-child(odd){grid-column:1/-1}
+.pozn{white-space:pre-wrap;overflow-wrap:anywhere}
+#toast img{height:56px;margin:-14px 0 0 -6px}#tmsg{flex:1}
+.vit{text-align:center}.vit img{height:180px;margin:6px auto 10px;display:block}.vit p{color:var(--soft);line-height:1.5}.vit .pod{font-weight:700;color:var(--ink);margin-top:10px}
+.mes{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}.mes h2{font:700 20px/1.2 var(--disp);text-align:center}.mes .round{border:0;background:none;color:var(--p)}.mes .round:disabled{color:var(--line);cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:10px 8px 8px}
+.cal>.m{text-align:center;padding-bottom:4px}
+.cal button{border:0;background:none;padding:0;min-height:50px;border-radius:10px;display:grid;justify-items:center;align-content:center;gap:1px;font:500 15px var(--num);color:var(--soft)}
+.cal i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid transparent}
+.cal small{font:500 12px/14px var(--num);height:14px;color:var(--p)}
+.cal .now i{border-color:var(--acc);color:var(--ink)}.cal .on i{background:var(--p);color:#fff;font-weight:700}
+.cal .sel{background:var(--mid)}.cal .sel:not(.now) i{border-color:var(--p)}.cal :disabled{opacity:.45;cursor:default}
+/* Deň v kalendári: partia je nadpis s oranžovým pásikom, cviky sú pod ňou odsadené */
+.den h3{display:flex;align-items:center;gap:10px;background:var(--mid);padding:10px 16px;font:800 19px/1.3 var(--disp)}.den h3::before{content:'';width:6px;height:22px;border-radius:99px;background:var(--acc)}
+.den .r{padding-left:32px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:3}
+nav>div{max-width:520px;margin:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 6px}
+nav button{border:0;background:none;border-radius:0;height:71px;padding:0;font:500 13px var(--num);color:var(--soft);display:grid;justify-items:center;align-content:center;gap:4px}
+nav button:active{background:none}nav [hidden]{display:none}
+nav span{padding:4px 16px;border-radius:99px;display:grid;position:relative}
+/* Bodka: dnes sa dá hrať minihra */
+nav .hrat span::after{content:'';position:absolute;top:1px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--card)}
+nav [aria-current]{color:var(--p);font-weight:700}nav [aria-current] span{background:var(--p);color:#fff}
+textarea{resize:vertical;font:inherit}select,.txt{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:8px 16px;background:var(--card);font-weight:600}
+select{appearance:none;padding-right:44px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23434655' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.lab{margin:18px 0 8px}
+dialog{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(460px,calc(100vw - 32px));max-height:92vh;overflow:auto;color:var(--ink);background:var(--bg)}
+dialog::backdrop{background:#0b1c30a6}
+dialog h2{font:700 22px/1.25 var(--disp);margin-bottom:4px}
+/* Sprievodca: osvetlená časť obrazovky a postavička s bublinou */
+#spr{position:fixed;inset:0;z-index:10;overflow:hidden;pointer-events:none}#spr[hidden]{display:none}
+body.spr{padding-bottom:100vh;overflow:hidden}body.spr #toast{display:none}
+.svet{position:absolute;border-radius:20px;outline:3px solid var(--acc);box-shadow:0 0 0 200vmax #0b1c30c4}
+.sp{position:absolute;inset:auto 0;max-width:520px;margin:auto;padding:0 14px 0 10px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:end;pointer-events:auto}
+.sp .fg{display:flex;align-items:flex-end;justify-content:center;gap:10px}.sp .fg img{height:150px;width:auto;display:block;filter:drop-shadow(0 3px 6px #0006)}
+.sp .bub{border:0;padding:14px 16px 10px}.sp .bub::before{border:0}.sp .bub p{line-height:1.45;margin-top:2px}.sp .bub h2{font-size:19px}.sp .pod{font-weight:700}
+.sp .ov{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:44px}.sp .ov .m{margin:0}.sp .ov button{width:auto;min-height:44px}.sp .ov .plain{padding:4px 0;font-size:14px}.sp .ov .main{padding:6px 22px;margin-left:auto}.sp .ov:not(:has(.main)) .m{margin-left:auto}
+.sp.velky{top:50%;transform:translateY(-50%);grid-template-columns:1fr;padding-inline:20px;gap:16px}.velky .fg img{height:clamp(150px,34vh,270px)}.velky .bub{text-align:center;padding:18px 18px 12px}.velky .bub h2{font-size:23px}.velky .bub::before{left:50%;bottom:auto;top:-6px;margin-left:-6px}.velky .ov{margin-top:12px}
+.svet.sem{animation:sem .4s}@keyframes sem{30%{outline-width:9px}}
+@media(prefers-reduced-motion:no-preference){.svet{transition:left .25s,top .25s,width .25s,height .25s}.svet.tuk{animation:tuk 1.3s infinite}.svet.tuk.sem{animation:sem .4s}.sp .fg img{animation:vysk .35s ease-out}.sp .bub{animation:bubl .25s ease-out}}
+@keyframes tuk{50%{outline-width:6px}}@keyframes vysk{from{transform:translateY(60px);opacity:0}70%{transform:translateY(-8px);opacity:1}}@keyframes bubl{from{transform:scale(.9);opacity:0}}
+@media(max-width:359px){.sp:not(.velky){gap:10px;padding-right:10px}.sp:not(.velky) .fg img{height:118px}.sp .bub{padding-inline:13px}.sp .ov .main{padding-inline:16px}}
+.cesta{margin-bottom:24px}.cesta .ch{align-items:flex-start}.cesta svg{display:block;width:100%;height:auto;padding:8px 14px 0;border:0}.scena2{display:block;width:100%;height:280px;touch-action:pan-y;cursor:grab}.cesta>.m{padding:12px 20px 14px;border-top:1px solid var(--line)}.cesta .km{font:500 13px/1.4 var(--num);color:var(--soft);white-space:nowrap}.cesta .km b{font-size:20px;color:var(--ink)}
+.kpi+.cesta,.card+.cesta{margin:12px 0}.box+.cesta{margin:20px 0 0}
+.red{color:#93000a;background:#ffdad6;border-color:#ffdad6}
+p.red{border-radius:var(--rad);padding:12px 16px;margin-top:16px}
+@media(max-width:359px){.st{padding-inline:6px}.st button{width:38px;min-width:0}.st input{font-size:19px;letter-spacing:-.6px}}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px}
+.kpi b{display:block;font:700 28px/1.3 var(--num);letter-spacing:-.6px;white-space:nowrap}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:18px 16px;margin-top:20px}
+.box header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:12px}.box h2{font-size:16px}
+#line,#line2{display:block;width:100%;height:190px}
+.bar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;margin:7px 0}
+.bar i{border-radius:6px;display:block;height:24px;background:var(--p);color:#fff;font:700 13px/24px var(--num);padding:0 8px}
+.bar i.z{border-radius:0;background:none;color:var(--soft);border-left:1px solid var(--line)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:auto;background:#213145;color:#eaf1ff;border-radius:var(--rad);padding:6px 6px 6px 16px;min-height:52px;display:none;align-items:center;justify-content:space-between;gap:12px;z-index:4}
+#toast.on{display:flex}#toast button{background:none;border:0;color:#b7c4ff;min-height:40px;flex:none;padding-inline:12px}
+#demo{background:var(--p);color:#fff;text-align:center;padding:5px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="demo" hidden>Ukážka s vymyslenými údajmi. Nič sa neukladá.</div>
+<main id="app"></main>
+<nav aria-label="Hlavné menu"><div>
+<button id="nav-cvicit" data-go="cvicit"><span><svg class="i" viewBox="0 0 24 24"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg></span>Cvičiť</button>
+<button id="nav-kalendar" data-go="kalendar"><span><svg class="i" viewBox="0 0 24 24"><path d="M4 6.5h16v13.5H4zM4 11h16M8 3.5v5M16 3.5v5"/></svg></span>Kalendár</button>
+<button id="nav-pokrok" data-go="pokrok"><span><svg class="i" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg></span>Pokrok</button>
+<button id="nav-odmeny" data-go="odmeny"><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m12 7.6 1.4 2.8 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg></span>Tokeny</button>
+</div></nav>
+<div id="rest" class="float"><span><span class="k" id="rlab">Časovač oddychu</span><b id="rtime"></b></span><div><button id="rmen" class="round" aria-label="Kratší oddych"></button><button id="rviac" class="round" aria-label="Dlhší oddych"></button><button id="rplus">+30 s</button><button id="rstop"></button></div></div>
+<dialog id="dlg"></dialog>
+<div id="spr" aria-label="Sprievodca" hidden></div>
+<div id="toast" role="status"><img id="timg" src="trener/oslavuje.webp" alt="" hidden><span id="tmsg"></span><button id="tundo">Vrátiť späť</button></div>
+<script src="cviky.js"></script>
+<script src="treningy.js"></script>
+<script src="texty.js"></script>
+<script src="odmeny.js"></script>
+<script>
+{
+const KEY='moj-trening-data-v1', POS='moj-trening-obrazovka';
+const PRESET=window.CVIKY;
+const GROUPS=['Hrudník','Chrbát','Ramená','Biceps','Triceps','Brucho','Nohy','Ostatné'];
+const $=i=>document.getElementById(i), app=$('app'), dlg=$('dlg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pl=(n,a,b,c)=>n+' '+(n===1?a:n>1&&n<5?b:c);
+const serie=n=>pl(n,'séria','série','sérií'), cviky=n=>pl(n,'cvik','cviky','cvikov');
+const num=x=>String(Math.round(x*100)/100).replace('.',',');
+const kg=s=>s.w>0?`${num(s.w)}\u00a0kg\u00a0×\u00a0${s.r}`:`${s.r}×\u00a0bez\u00a0váhy`;
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const today=()=>dkey(Date.now());
+const DAYS=['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'];
+const dm=t=>{const d=new Date(t);return d.getDate()+'. '+(d.getMonth()+1)+'.'};
+const long=t=>{const d=new Date(t),n=DAYS[d.getDay()];return n[0].toUpperCase()+n.slice(1)+' '+dm(t)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const when=t=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(t)===today()?'dnes':dkey(t)===dkey(y)?'včera':dm(t)};
+
+const demo=location.hash==='#ukazka';
+const clean=o=>({v:1,bezTrenera:!!o?.bezTrenera,zaloha:+o?.zaloha||0,hot:+o?.hot||0,osl:+o?.osl||0,
+ pozn:Object.fromEntries(Object.entries(o?.pozn&&typeof o.pozn==='object'?o.pozn:{}).filter(([,v])=>typeof v==='string'&&v).map(([k,v])=>[k,v.slice(0,200)])),
+ kupy:(Array.isArray(o?.kupy)?o.kupy:[]).filter(k=>k&&k.id&&k.nazov&&+k.cena>=0&&isFinite(k.t)).map(k=>({id:String(k.id).replace(/\W/g,''),nazov:String(k.nazov),cena:+k.cena,t:+k.t,hotovo:+k.hotovo||0})),
+ hry:(Array.isArray(o?.hry)?o.hry:[]).filter(h=>h&&isFinite(h.t)).map(h=>({t:+h.t,n:+h.n||0,d:+h.d||0,k:h.k?1:0,g:h.g==='b'?'b':'c'})),
+ naj:Object.fromEntries(['b','c'].map(g=>[g,Math.max(0,Math.floor(+o?.naj?.[g])||0)])),
+ own:(Array.isArray(o?.own)?o.own:[]).filter(e=>e&&typeof e.id==='string'&&e.name).map(e=>({id:e.id.replace(/[^\w-]/g,''),name:String(e.name),group:GROUPS.includes(e.group)?e.group:'Ostatné'})),
+ hidden:(Array.isArray(o?.hidden)?o.hidden:[]).map(String),
+ odd:Object.fromEntries(Object.entries(o?.odd&&typeof o.odd==='object'?o.odd:{}).filter(([,v])=>+v>=15&&+v<=600).map(([k,v])=>[k,+v])),
+ obl:[...new Set((Array.isArray(o?.obl)?o.obl:[]).map(String))],
+ sets:(Array.isArray(o?.sets)?o.sets:[]).filter(s=>s&&s.ex&&isFinite(s.w)&&s.r>0&&isFinite(s.t)).map(s=>({id:String(s.id||uid()).replace(/\W/g,''),ex:String(s.ex),w:+s.w,r:+s.r,t:+s.t})),
+ feel:(Array.isArray(o?.feel)?o.feel:[]).filter(f=>f&&f.ex&&[1,2,3].includes(f.f)&&isFinite(f.t)).map(f=>({ex:String(f.ex),t:+f.t,f:f.f})),
+ runs:(Array.isArray(o?.runs)?o.runs:[]).filter(r=>r&&r.plan&&isFinite(r.t)).map(r=>({plan:String(r.plan),t:+r.t,end:+r.end||0,warm:!!r.warm}))});
+// Tréningy zo súboru treningy.js. Chyba v súbore nesmie zhodiť aplikáciu, len sa ohlási.
+const T=window.TRENINGY||{}, warn=window.TRENINGY?[]:['Súbor treningy.js sa nepodarilo načítať, asi v ňom chýba čiarka alebo úvodzovka.'];
+const PLANS=(Array.isArray(T.treningy)?T.treningy:[]).filter(p=>p&&p.id).map(p=>({id:String(p.id).replace(/[^\w-]/g,''),name:String(p.nazov||p.id),list:(Array.isArray(p.cviky)?p.cviky:[]).filter(c=>{const ok=PRESET.some(e=>e.id===c);if(!ok)warn.push('Neznámy cvik v súbore treningy.js: '+c);return ok}).map(c=>({ex:c}))})).filter(p=>p.list.length);
+const REST=Math.max(10,+T.prestavka||90);
+// Oddych pri cviku: čo si nastavil sám, inak predvolený z cviky.js, inak prestavka z treningy.js
+const oddych=(id=location.hash.slice(6))=>db.odd[id]||PRESET.find(e=>e.id===id)?.oddych||REST;
+let db=clean({}), broken=false;
+if(demo)db=clean({...sample(),obl:['hrudstroj','kladka','legpress']});
+else try{const raw=localStorage.getItem(KEY);if(raw)db=clean(JSON.parse(raw))}catch{broken=true;try{localStorage.setItem(KEY+'-poskodene',localStorage.getItem(KEY))}catch{}}
+function sample(){const o={sets:[],feel:[],runs:[]},w={legpress:60,hrudstroj:25,cinkyhrud:8,pecdeck:20,kladka:30,veslo:30,ramstroj:15,upaz:3,predkop:20,zakop:20,biceps:6,kladivo:6,triceps:15,bruchostroj:15};
+ PLANS.length&&[...Array(11)].forEach((_,k)=>{const p=PLANS[k%PLANS.length],d=new Date();d.setDate(d.getDate()-Math.round((11-k)*2.4));d.setHours(17,0,0,0);o.runs.push({plan:p.id,t:+d,end:+d+3e6});
+  p.list.forEach((c,j)=>{const st=PRESET.find(e=>e.id===c.ex).krok,v=(w[c.ex]||0)+(st>1?st*Math.floor(k/3):Math.floor(k/6)*st);for(let i=0;i<(j<3?3:2);i++)o.sets.push({id:'u'+k+'x'+j+'x'+i,ex:c.ex,w:v,r:10+(k%2),t:+d+j*6e5+i*12e4});o.feel.push({ex:c.ex,t:+d+j*6e5+3e5,f:j===0?1:2})})});return o}
+function save(){if(demo||spr)return true;try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Pozor, záznam sa nepodarilo uložiť do telefónu.');return false}}
+
+const all=()=>[...PRESET.map(e=>({id:e.id,name:e.nazov,group:e.skupina,typ:e.typ,sval:e.sval,pomaha:e.pomaha,step:+T.krokVahy?.[e.id]>0?+T.krokVahy[e.id]:e.krok,navod:e.navod})),...db.own.map(e=>({...e,typ:'stroj',step:2.5,own:true}))];
+const exo=id=>all().find(e=>e.id===id)||{id,name:'Odstránený cvik',group:'Ostatné',typ:'stroj',step:2.5};
+const WL={stroj:'Váha (kg)',os:'Váha s osou (kg)',cinky:'Jedna činka (kg)',telo:'Pridaná váha (kg)'};
+const setsOf=id=>db.sets.filter(s=>s.ex===id).sort((a,b)=>a.t-b.t);
+const byDay=l=>{const m=new Map();for(const s of l){const k=dkey(s.t);m.has(k)?m.get(k).push(s):m.set(k,[s])}return m};
+const lastDay=id=>{const l=setsOf(id).filter(s=>dkey(s.t)!==today());if(!l.length)return[];const k=dkey(l.at(-1).t);return l.filter(s=>dkey(s.t)===k)};
+const best=l=>l.reduce((a,s)=>s.w>a.w||s.w===a.w&&s.r>a.r?s:a);
+// Rekord: viac kg, alebo viac opakovaní s doteraz najväčšou váhou. V prvý deň cviku sa neráta.
+const isRec=s=>{const b=setsOf(s.ex).filter(x=>x.t<s.t);if(!b.some(x=>dkey(x.t)!==dkey(s.t)))return false;const m=best(b);return s.w>m.w||s.w===m.w&&s.r>m.r};
+// Beh tréningu: rozpracovaný platí len v ten istý deň
+const run=()=>{const r=db.runs.at(-1);return r&&!r.end&&dkey(r.t)===today()&&PLANS.some(p=>p.id===r.plan)?r:null};
+const planOf=r=>PLANS.find(p=>p.id===r?.plan);
+const didRun=r=>r.end||db.sets.some(s=>s.t>=r.t&&dkey(s.t)===dkey(r.t));
+const monday=()=>{const m=new Date();m.setHours(0,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);return m};
+const doneIn=(r,ex)=>db.sets.filter(s=>s.ex===ex&&s.t>=r.t&&dkey(s.t)===dkey(r.t)).length;
+const item=id=>planOf(run())?.list.find(c=>c.ex===id);
+const nextEx=(r,skip)=>planOf(r).list.find(c=>c.ex!==skip&&!doneIn(r,c.ex));
+const feelOn=(id,k)=>db.feel.findLast(f=>f.ex===id&&dkey(f.t)===k)?.f;
+// Návrh na dnes podľa minulého tréningu, pocitu a kroku váhy daného cviku
+function suggest(id){
+ const e=exo(id),lo=8,p=lastDay(id);
+ if(!p.length)return{w:0,r:10,msg:e.typ==='telo'?'Tento cvik robíš prvýkrát. Choď pomaly podľa návodu nižšie.':'Tento cvik robíš prvýkrát. Začni s ľahkou váhou podľa návodu nižšie.'};
+ const W=Math.max(...p.map(s=>s.w)),top=p.filter(s=>s.w===W),r=Math.min(...top.map(s=>s.r)),f=feelOn(id,dkey(p[0].t));
+ const st=W>0?e.step||1:0, ago=(Date.now()-p.at(-1).t)/864e5;
+ // Rozsah 8 až 12 opakovaní podľa ACSM. Čím väčší skok váha znamená, tým viac opakovaní treba najprv zvládnuť.
+ const j=st/W, hi=!st?20:j>.2?15:j>.1?13:12;
+ const down=Math.max(0,W-st), out=(w,r,msg)=>({w:Math.round(w*100)/100,r,msg});
+ if(ago>21&&st)return out(down||W,Math.max(lo,Math.min(r,10)),'Po dlhšej prestávke začni zľahka.');
+ if(f===3){const days=[...byDay(setsOf(id).filter(s=>dkey(s.t)!==today())).keys()],twice=days.length>1&&feelOn(id,days.at(-2))===3;
+  return st&&down&&(r<lo||twice)?out(down,Math.max(lo,r),'Minule to bolo ťažké, dnes uber.'):out(W,r,'Minule to bolo ťažké. Dnes stačí to isté.')}
+ if(f===1){if(st&&(r>=hi||r>=10&&j<=.1))return out(W+st,Math.max(lo,r-2),'Minule to bolo ľahké, dnes pridaj váhu.');return r<hi?out(W,Math.min(hi,r+2),'Minule to bolo ľahké, skús viac opakovaní.'):out(W,r,'Drž sa toho, čo minule.')}
+ if(f===2){if(st&&r>=hi)return out(W+st,Math.max(lo,r-2),'Zvládaš to dobre, dnes pridaj váhu.');return r<hi?out(W,r+1,'Ide ti to. Skús o kúsok viac opakovaní.'):out(W,r,'Drž sa toho, čo minule.')}
+ return out(W,r,'Skús to isté čo minule.')}
+
+
+let undo=null,timer;
+function toast(msg,fn,rek){$('timg').hidden=!rek||!!db.bezTrenera;$('tmsg').textContent=msg;undo=fn||null;$('tundo').hidden=!fn;$('toast').className='on';clearTimeout(timer);timer=setTimeout(()=>$('toast').className='',fn?8000:3500)}
+$('tundo').onclick=()=>{undo?.();$('toast').className='';render()};
+
+// Mini tréner a texty zo súboru texty.js; keď súbor chýba alebo je v ňom chyba, aplikácia ide ďalej bez nich
+const X=window.TEXTY||{};if(!window.TEXTY)warn.push('Súbor texty.js sa nepodarilo načítať, asi v ňom chýba čiarka alebo úvodzovka.');
+// Hlášky sa menia raz za deň. Ráta sa iba deň, keď si aplikáciu otvoril, takže žiadna nevypadne. Ťuknutím sa ďalšia ukáže iba v ukážke.
+let tip=0;
+function novyDen(){if(!demo)try{const K='moj-trening-hlasky',o=JSON.parse(localStorage.getItem(K)||'null'),n=+o?.n||0;if(o?.d===today()){tip=n;return}tip=o?n+1:0;localStorage.setItem(K,JSON.stringify({d:today(),n:tip}))}catch{tip=Math.floor(Date.now()/864e5)}}
+novyDen();
+const coach=(pose,txt,tap,sm)=>db.bezTrenera||!txt?'':`<${tap?'button data-act="tip"':'div'} class="tr${sm?' sm':''}"><img src="trener/${pose}.webp" alt=""><span class="bub"><span class="k b">Mini tréner</span>${esc(txt)}</span></${tap?'button':'div'}>`;
+// Každá obrazovka začína inde, aby v ten istý deň boli niekde bežné hlášky a niekde tie z časti „vyroky“
+const por=k=>tip+(k==='uvod'?1:[...(k||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%8);
+const pick=(l,k)=>{const v=k&&X.vyroky?.[k],a=Array.isArray(v)&&v.length,n=por(k),h=Math.floor(n/2);return a&&n%2?v[h%v.length]:Array.isArray(l)?l[(a?h:n)%l.length]:l};
+const TIP0=tip, hint=(pose,k)=>coach(pose,pick(X.obrazovky?.[k],k),Array.isArray(X.obrazovky?.[k]),1);
+// Tokeny sa vždy rátajú zo zapísaných sérií, ukladajú sa iba nákupy. Pravidlá a odmeny sú v súbore odmeny.js.
+const O=window.ODMENY||{}, zn=(k,d)=>{const x=+O.zisk?.[k];return x>=0?x:d};if(!window.ODMENY)warn.push('Súbor odmeny.js sa nepodarilo načítať, asi v ňom chýba čiarka alebo úvodzovka.');
+const ZA=zn('trening',10), MINS=Math.max(1,zn('minSerii',3)), MAXT=zn('maxZaTyzden',3), BT=zn('bonusTyzden',10), BM=zn('bonusMesiac',20), DAR=zn('darcek',0), B13=zn('trinasty',0), ZC=zn('cesta',0);
+const ODM=(Array.isArray(O.odmeny)?O.odmeny:[]).filter(o=>o&&o.nazov&&+o.cena>0).map(o=>({id:String(o.id||o.nazov),nazov:String(o.nazov),popis:String(o.popis||''),cena:+o.cena})).sort((a,b)=>a.cena-b.cena);
+const tokenov=n=>pl(n,'token','tokeny','tokenov'), COIN='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 6.6 1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z" fill="#fff"/></svg>';
+function earned(){let sum=DAR+jazd()*ZC;const l=[...byDay(db.sets)].filter(([,d])=>d.length>=MINS).map(([k])=>k);if(!l.length)return sum;if(l.length>=13)sum+=B13;
+ const days=new Set(l),w=new Date([...days].sort()[0]+'T12:00'),end=Date.now()+864e5;w.setDate(w.getDate()-(w.getDay()+6)%7);
+ for(let row=0;+w<=end;w.setDate(w.getDate()+7)){let n=0;for(let i=0;i<7;i++){const d=new Date(w);d.setDate(d.getDate()+i);if(days.has(dkey(d)))n++}
+  sum+=Math.min(n,MAXT)*ZA;if(n>1){sum+=BT;if(++row%4===0)sum+=BM}else row=0}
+ return sum}
+const wallet=()=>Math.max(0,earned()+db.hry.reduce((a,h)=>a+h.d,0)-db.kupy.reduce((a,k)=>a+k.cena,0));
+// CESTA NA RYSY: každá séria je kúsok trasy cyklojazdy Trnava – Rysy. Trasa je v texty.js (cesta), po cieli sa ide odznova.
+const CE=(z=>z&&Array.isArray(z.zastavky)&&z.zastavky.length>1?{nazov:String(z.nazov||'Moja cesta'),krok:+z.kmZaSeriu>0?+z.kmZaSeriu:1,z:z.zastavky.map(([km,n,m,o])=>({km:+km||0,n:String(n),m:+m||0,o}))}:null)(X.cesta);
+// Skutočný výškový profil v rovnakých krokoch. Keď chýba, výška sa spojí medzi zastávkami.
+const PROF=CE&&(p=>Array.isArray(p)&&p.length>9&&p.every(x=>x>=0)?p.map((m,i)=>({km:i*CE.z.at(-1).km/(p.length-1),m})):CE.z)(X.cesta.profil);
+const vyska=k=>{const j=PROF.findIndex(s=>s.km>=k);if(j<1)return PROF[j<0?PROF.length-1:0].m;const a=PROF[j-1],b=PROF[j];return a.m+(b.m-a.m)*(k-a.km)/(b.km-a.km)};
+// Cesta sa posúva až po tréningu: dnešné série sa pripočítajú, keď ho ukončí, inak na druhý deň. Čo pridá po ukončení, ráta sa tiež zajtra.
+const hotove=()=>{const d=new Date().setHours(0,0,0,0),h=zapocitane()?db.hot:0;return db.sets.filter(s=>s.t<d||s.t<=h)};
+// Vietor do chrbta: za týždeň s dosť tréningami zosilnie a pridáva kilometre, pri jednom vynechanom ostane a po slabšom týždni klesne iba o stupeň.
+const VI=(v=>({ciel:Math.max(1,Math.round(+v?.treningov)||3),drz:Math.max(1,Math.round(+v?.udrzi)||2),po:+v?.pridaj||0,max:+v?.najviac||0}))(X.cesta?.vietor), VMAX=VI.po>0?Math.floor(VI.max/VI.po):0, MAXS=+X.cesta?.maxSerii>0?+X.cesta.maxSerii:1/0;
+const trasa=()=>{const pon=t=>{const m=new Date(t);m.setHours(12,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);return m},dni=[];let L=0,n=0,T=0,w=null;
+ const na=k=>{w??=k;while(+w<+k-36e5){L=n>=VI.ciel?Math.min(VMAX,L+1):n>=VI.drz?L:Math.max(0,L-1);n=0;w=new Date(w);w.setDate(w.getDate()+7)}};
+ for(const l of byDay(hotove().sort((a,b)=>a.t-b.t)).values()){na(pon(l[0].t));n++;const z=Math.min(l.length,MAXS)*CE.krok,km=Math.round(z*(100+L*VI.po))/100;T=Math.round((T+km)*100)/100;dni.push({l,km,vietor:km-z,T})}
+ na(pon(Date.now()));return{dni,L,n,T}};
+const kol=T=>Math.floor(T/CE.z.at(-1).km+1e-9);
+// Ak posledný tréning prešiel cieľom, tato v ňom zostane až do ďalšieho tréningu. Kilometre navyše sa nestratia, započítajú sa do novej jazdy.
+const cesta=()=>{const c=CE.z.at(-1).km,{dni,L,n,T}=trasa(),p=dni.at(-1),ciel=!!p&&kol(T)>kol(T-p.km),kolo=kol(T)-(ciel?1:0),km=ciel?c:Math.max(0,Math.round((T-kolo*c)*100)/100);
+ return{v:kolo*c+km,kolo,km,c,L,n,dnes:p?.km||0,vietor:p?.vietor||0,tu:CE.z.findLast(s=>s.km<=km),dalej:CE.z.find(s=>s.km>km)}};
+// Dokončené cesty: každá je jedna trofej. Počítajú sa z ukončených tréningov, takže sa nedajú stratiť ani získať dvakrát.
+const jazd=()=>CE?kol(trasa().T):0;
+const jazda=i=>{const{dni}=trasa(),k=j=>dni.findIndex(x=>kol(x.T)>=j),l=dni.slice(i>1?k(i-1)+1:0,k(i)+1).flatMap(x=>x.l);return{t:l.at(-1).t,dni:byDay(l).size,kg:objem(l),tyz:Math.max(1,Math.round((l.at(-1).t-l[0].t)/6048e5))}};
+const rok=t=>dm(t)+' '+new Date(t).getFullYear();
+// Obrázky trofejí sú v jednom súbore cesta/trofeje.webp, 4 v riadku, úplne vpravo je tato s pohárom. Po poslednej sa začne odznova.
+const TROFEJE=X.cesta?.trofeje?.length?X.cesta.trofeje.slice(0,12):['Trofej'], trofej=i=>TROFEJE[(i-1)%TROFEJE.length];
+const pohar=(i,tien)=>{const k=(i-1)%TROFEJE.length;return `<span class="pohar${tien?' tien':''}" style="background-position:${k%4*25}% ${Math.floor(k/4)/2*100}%" aria-hidden="true"></span>`};
+function poharKarta(){if(!CE)return'';const n=jazd(),{km,c,kolo,L}=cesta(),este=kolo<n?c:c-km;
+ return `<section class="box pohare"><header><h2>Trofeje z Rysov</h2>${n?`<span class="m">${n}×</span>`:''}</header><div>${[...Array(n)].map((_,i)=>`<button data-pohar="${i+1}" aria-label="${esc(trofej(i+1))}, ${i+1}. cesta na Rysy, pozrieť oslavu">${pohar(i+1)}<b>${esc(trofej(i+1))}</b><span class="m">${rok(jazda(i+1).t)}</span></button>`).join('')}<div>${pohar(n+1,1)}<b>${n?'Ďalšia':'Prvá'} trofej</b><span class="m">${este<1?'už len '+pl(Math.ceil(este/CE.krok/(1+L*VI.po/100)-.01),'séria','série','sérií'):`ešte ${num(este)} km`}</span></div></div></section>`}
+// Oslava na celú obrazovku po dokončení cesty, neskôr sa dá otvoriť ťuknutím na trofej
+function oslava(i){const j=jazda(i),t=X.cesta.ciel||{},od=t.odkaz,tr=!db.bezTrenera&&t.trener;
+ open(`<div class="osl"><img class="poz" src="cesta/vrchol.webp" alt=""><div class="konf" aria-hidden="true">${[...Array(36)].map((_,n)=>`<i style="left:${n*37%100}%;background:${['#ff6b00','#0037b0','#f5b921','#fff'][n%4]};animation-delay:${(n*53%30)/10}s;animation-duration:${3+n%5*.5}s"></i>`).join('')}</div>
+ <span class="k">${esc(CE.nazov)}, ${i}. trofej</span><h2>${esc(t.nadpis||'Si v cieli!')}</h2><p>${esc(t.text||'')}</p><div class="vyhra">${pohar(i)}<b class="meno">${esc(trofej(i))}</b>${ZC&&ODM.length?`<span class="cena">${COIN}+${tokenov(ZC)}</span>`:''}
+ <div class="cis"><span><b>${j.dni}</b>${pl(j.dni,'tréning','tréningy','tréningov').replace(/^\S+\s/,'')}</span><span><b>${j.tyz}</b>${pl(j.tyz,'týždeň','týždne','týždňov').replace(/^\S+\s/,'')}</span>${j.kg?`<span><b>${j.kg>=1e4?num(Math.round(j.kg/1e3)):j.kg.toLocaleString('sk')}</b>${j.kg>=1e4?pl(Math.round(j.kg/1e3),'tona','tony','ton').replace(/^\S+\s/,''):'kg'} spolu</span>`:''}</div></div>
+ ${od||tr?`<div class="bub"><span class="k b">${od?'Dominik':'Mini tréner'}</span><p>${esc(od||tr)}</p></div>`:''}
+ <div class="partia3">${db.bezTrenera?'':'<img src="trener/oslavuje.webp" alt="">'}<span class="hl" role="img" aria-label="Tato dvíha pohár nad hlavu"></span><img src="sprievodca/palec.webp" alt=""></div>
+ <button class="main" data-act="close">Pokračovať</button></div>`,'ciel');dlg.scrollTop=0}
+// Nová trofej sa oslávi raz: po ukončení tréningu, alebo pri ďalšom otvorení, keď tréning zabudol ukončiť
+let osT;function novyPohar(){clearTimeout(osT);if(!spr&&jazd()>db.osl)osT=setTimeout(()=>{if(spr||dlg.open||jazd()<=db.osl||!['','#cvicit','#hotovo','#pokrok'].includes(location.hash))return;db.osl=jazd();save();navigator.vibrate?.([80,60,80,60,200]);oslava(db.osl)},900)}
+function vietorKarta(L,n){if(!VMAX)return'';const dow=(new Date().getDay()+6)%7,ost=6-dow+(todays().length&&zapocitane()?0:1),max=L===VMAX,chyba=(max?VI.drz:VI.ciel)-n,p=x=>`+${x*VI.po} %`,
+ co=chyba<1?(max?'Najsilnejší vietor ti ostáva aj budúci týždeň.':`Týždeň je splnený. Od pondelka pôjdeš s vetrom ${p(L+1)}.`):
+  chyba<=ost?`Ešte ${pl(chyba,'tréning','tréningy','tréningov')} tento týždeň a ${max?'najsilnejší vietor ti ostane':`od pondelka pôjdeš s vetrom ${p(L+1)}`}.`:
+  !L?'Tento týždeň to už nevyjde, v pondelok začínaš nový.':n>=VI.drz?'Vietor ti ostáva rovnaký aj budúci týždeň.':'Tento týždeň to už nevyjde. Vietor zoslabne iba o kúsok a ľahko ho získaš späť.';
+ return `<div class="vietor"><div><span class="ik">${IC('M3 9h11a3 3 0 1 0-3-3M3 13.5h15.5a2.75 2.75 0 1 1-2.75 2.75M3 18h7')}</span><b>Vietor do chrbta</b><span class="pill${L?' a':''}">${L?p(L)+' km':'bezvetrie'}</span></div><div class="vd" role="img" aria-label="Tento týždeň ${n} z ${VI.ciel} tréningov">${[...Array(Math.max(VI.ciel,n))].map((_,i)=>`<span class="tick${i<n?' je':''}">${ico.check}</span>`).join('')}<span class="m">${n>VI.ciel?pl(n,'tréning','tréningy','tréningov'):n+' z '+VI.ciel+' tréningov'}</span></div><p class="m">${co}</p></div>`}
+function cestaKarta(poTreningu){if(!CE)return'';const{kolo,km,c,tu,dalej,dnes,vietor,L,n}=cesta(),caka=db.sets.length-hotove().length,W=320,H=46,mx=Math.max(...PROF.map(s=>s.m),1),x=k=>4+k/c*(W-8),y=m=>H-4-m/mx*(H-12),
+ bod=s=>x(s.km).toFixed(1)+','+y(s.m).toFixed(1),cara=PROF.map(bod).join(' '),tuJe=x(km).toFixed(1)+','+y(vyska(km)).toFixed(1),hot=PROF.filter(s=>s.km<km).map(bod).concat(tuJe).join(' ');
+ return `<section class="card cesta"><div class="ch"><div><span class="k b">${esc(CE.nazov)}${kolo?`, ${kolo+1}. jazda`:''}</span><h2>${dalej?esc(tu.n):'Si v cieli!'}</h2></div><span class="km"><b>${num(km)}</b> z ${c} km</span></div>
+ <canvas class="scena2" role="img" aria-label="Tato na bicykli na trase, prešiel ${num(km)} z ${c} kilometrov. Potiahnutím do strany vidno celú cestu."></canvas>
+ <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="okno" y="0" height="${H}" rx="5" fill="#e5eeff"/><polyline points="${cara}" fill="none" stroke="#b9c7e8" stroke-width="2" stroke-linejoin="round"/><polyline points="${hot}" fill="none" stroke="#0037b0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${tuJe.split(',')[0]}" cy="${tuJe.split(',')[1]}" r="4.5" fill="#ff6b00" stroke="#fff" stroke-width="1.5"/></svg>
+ ${vietorKarta(L,n)}<p class="m">${poTreningu&&skoncene()?`Dnes pribudlo ${num(dnes)} km${vietor>.005?`, z toho ${num(vietor)} km vďaka vetru`:''}. `:caka&&!skoncene()?(zapocitane()?'Nové série sa pripočítajú, keď tréning ukončíš. ':'Dnešný tréning sa pripočíta, keď ho ukončíš. '):''}${dalej?`Ešte ${num(dalej.km-km)} km: ${esc(dalej.n)}. `:'Ďalším tréningom vyrazíš znova z Trnavy. '}1 séria = ${CE.krok<1?Math.round(CE.krok*1e3)+' metrov':num(CE.krok)+' km'}${MAXS<1e3?`, najviac ${num(MAXS*CE.krok)} km za tréning`:''}.<br>Potiahni obrázok a pozri si celú trasu.</p></section>`}
+// Scéna cesty: tato ide na bicykli po skutočnom výškovom profile. Od posledného pozretia sa presunie na nové miesto.
+const KM=17, SH=280, VYS=235, CIMG={}; // body na kilometer, výška scény, výška najvyššieho kopca v bodoch
+let CS=null;
+const cimg=f=>{let m=CIMG[f];if(!m){m=CIMG[f]=new Image();m.onload=()=>CS?.kresli();m.src=f+'.webp'}return m};
+function cestaScena(){if(CS){cancelAnimationFrame(CS.raf);CS.io?.disconnect();CS=null}const cv=app.querySelector('.scena2');if(!cv||!CE)return;
+ const{v,km,c,dalej,L}=cesta(),W=cv.clientWidth,d=Math.min(3,devicePixelRatio||1),g=cv.getContext('2d'),mx=Math.max(...PROF.map(s=>s.m),1),okno=app.querySelector('.cesta .okno');if(!W)return;cv.width=W*d;cv.height=SH*d;
+ // Pri každej stavbe je kúsok roviny, aby nevisela vo vzduchu. Zvyšok kopca sa preto stlačí medzi zastávky.
+ const rov=u=>(u=Math.max(0,u-3.2),u<2?u*u/4:u-1),
+ hore=k=>{k=Math.max(0,Math.min(c,k));let i=CE.z.findIndex((z,n)=>n&&k<=z.km);if(i<1)i=CE.z.length-1;const A=CE.z[i-1].km,H=(CE.z[i].km-A)/2,a=k-A;return vyska(A+(a<H?H*rov(a)/rov(H):2*H-H*rov(2*H-a)/rov(H)))/mx*VYS},zem=k=>SH-66-hore(k)+q.dy,naKam=k=>Math.max(-W*.2,Math.min(c*KM+W*.3-W,k*KM-W*.42));
+ let videne=+v;try{if(!spr&&!demo){const x=localStorage.getItem('moj-trening-cesta');videne=x===null?0:+x}else videne=v-12}catch{}
+ const ide=v>videne&&!matchMedia('(prefers-reduced-motion:reduce)').matches,q=CS={km:ide?Math.max(0,km-Math.min(25,v-videne)):km,x:0,dy:0,ide:false,krok:0};q.x=naKam(q.km);
+ const pil=(t,k,x,y)=>{g.font='700 12px Inter,sans-serif';const a=g.measureText(t).width;g.font='500 11px Inter,sans-serif';const b=g.measureText(k).width,w=a+b+22;x=Math.round(x-w/2);g.fillStyle='#ffffffeb';g.beginPath();g.roundRect(x,y,w,21,7);g.fill();g.textBaseline='middle';g.textAlign='left';g.fillStyle='#0b1c30';g.font='700 12px Inter,sans-serif';g.fillText(t,x+8,y+11);g.fillStyle='#434655';g.font='500 11px Inter,sans-serif';g.fillText(k,x+14+a,y+11)};
+ q.kresli=()=>{if(CS!==q)return;const X=q.x;{let n=0,h=0,v=0;for(let a=-60;a<=W+60;a+=10){const y=hore((a+X)/KM);h+=y;n++;v=Math.max(v,y)}q.dy=h/n+(v-h/n)*.22}cv.dataset.km=q.km.toFixed(1);cv.dataset.x=Math.round(X);g.setTransform(d,0,0,d,0,0);g.imageSmoothingQuality='high';
+  const p=cimg('cesta/pozadie'),pc=Math.max(0,Math.min(1,(X+W/2)/(c*KM)));g.fillStyle='#d9c3dc';g.fillRect(0,0,W,SH);if(p.naturalWidth){const ph=SH*1.05,pw=Math.max(ph*p.naturalWidth/p.naturalHeight,W);g.drawImage(p,-(pw-W)*pc,-SH*(.16-.14*Math.min(1,q.dy/VYS)),pw,ph)}
+  const popis=[];
+  for(const z of CE.z){const x=z.km*KM-X;if(x<-130||x>W+130)continue;const y=zem(z.km),m=z.o&&cimg('cesta/'+z.o);if(m?.naturalWidth){const w=m.naturalWidth/2.4,h=m.naturalHeight/2.4,b=Math.max(zem(z.km-w/KM*.35),zem(z.km+w/KM*.35));g.drawImage(m,x-w/2,Math.min(b,y+9)-h+3,w,h);popis.push([z,x,Math.min(b,y+9)-h-22])}
+   else{g.fillStyle='#4a2f1d';g.fillRect(x-2,y-58,4,60);popis.push([z,x,y-78])}}
+  // Zem: tráva, cesta a hlina pod ňou
+  const B=[];for(let a=-4;a<=W+4;a+=2)B.push([a,Math.round(zem((a+X)/KM))]);const pas=(o,f)=>{g.fillStyle=f;g.beginPath();g.moveTo(-4,SH);for(const[a,b]of B)g.lineTo(a,b+o);g.lineTo(W+4,SH);g.fill()};
+  const lin=(o,w,f,cast)=>{g.strokeStyle=f;g.lineWidth=w;g.beginPath();let n=0;for(const[a,b]of B){if(cast&&(a+X)/KM>q.km)break;n++?g.lineTo(a,b+o):g.moveTo(a,b+o)}g.stroke()};
+  pas(-3,'#16301c');pas(-1,'#5d8a3a');pas(12,'#3f6a2c');pas(20,'#6b4a32');pas(34,'#573a28');
+  for(let k=Math.floor(X/KM*2);k<(X+W)/KM*2;k++){const h=(k*7919%97+97)%97,a=Math.round(k*KM/2-X),b=zem(k/2);g.fillStyle=h%3?'#4a3122':'#83603f';g.fillRect(a+h%5,b+26+h%19,5,3);if(h%4===0){g.fillStyle='#79a848';g.fillRect(a,b+13,2,3);g.fillRect(a+3,b+12,2,4)}}
+  lin(5,10,'#141a2b');lin(5,8,'#6e7482');lin(5,8,'#ff6b00',1);g.setLineDash([8,7]);g.lineDashOffset=X%15;lin(5,1.6,'#ffffffd9');g.setLineDash([]);
+  for(const[z,x,y]of popis)pil(z.n,z.km+' km'+(z.m>999?' · '+z.m.toLocaleString('sk')+' m':''),Math.max(-60,Math.min(W+60,x)),Math.max(6,Math.abs(x-(q.km*KM-X))<95?Math.min(y,zem(q.km)-98):y));
+  // Tato: v kopci stojí v pedáloch, bicykel sa nakláňa podľa sklonu
+  const hr=1.6,sk=Math.atan2(zem(q.km+hr)-zem(q.km-hr),2*hr*KM),ciel=!dalej&&!q.ide&&q.km>=c-.01,f=ciel?'bicciel':sk<-.12?'bickopec':q.ide&&Math.floor(q.krok*6)%2?'bic2':'bic1',m=cimg('tato/'+f);if(m.naturalWidth){const h=72,w=h*m.naturalWidth/m.naturalHeight;if(L&&!ciel){const x0=q.km*KM-X-34,y0=zem(q.km);g.fillStyle='#ffffffd9';for(let i=0;i<L+2;i++){const b=18+i*7%13,o=(q.krok*90+i*23)%34;g.fillRect(Math.round(x0-b-o),Math.round(y0-16-i*11),b,2)}}g.save();g.translate(q.km*KM-X,zem(q.km)+3);g.rotate(ciel?0:sk);g.drawImage(m,-w/2,-h,w,h);g.restore()}
+  if(okno){const S=312/c;const a=Math.max(0,4+X/KM*S),b=Math.min(320,4+(X+W)/KM*S);okno.setAttribute('x',a);okno.setAttribute('width',Math.max(8,b-a))}};
+ cimg('tato/bic2');cimg('tato/bickopec');q.kresli();document.fonts?.ready.then(()=>q.kresli());
+ const start=()=>{if(CS!==q||q.ide)return;try{if(!spr&&!demo)localStorage.setItem('moj-trening-cesta',v)}catch{}if(!ide)return;q.ide=true;const od=q.km,dl=Math.min(6,1.2+(km-od)*.3);let t0=0;const sn=t=>{if(CS!==q)return;t0||=t;const e=Math.min(1,(t-t0)/1000/dl);q.krok=e*dl;q.km=od+(km-od)*(e<.5?2*e*e:1-(2-2*e)**2/2);if(!q.tah)q.x=naKam(q.km);if(e<1)q.raf=requestAnimationFrame(sn);else{q.km=km;q.ide=false;q.hotovo=1}q.kresli()};q.raf=requestAnimationFrame(sn)};
+ if(window.IntersectionObserver){q.io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)&&!q.zac){q.zac=1;setTimeout(start,350)}},{threshold:.6});q.io.observe(cv)}else start();
+ // Ťahaním do strany sa dá prejsť celá trasa, ťuknutím sa vráti k tatovi
+ let z=null;cv.onpointerdown=e=>{z={x:e.clientX,o:q.x,m:0};try{cv.setPointerCapture(e.pointerId)}catch{}};
+ cv.onpointermove=e=>{if(!z)return;const dx=(e.clientX-z.x)*1.6;if(Math.abs(dx)>6)z.m=1;if(z.m){q.tah=1;q.x=Math.max(-W*.2,Math.min(c*KM+W*.3-W,z.o-dx));q.kresli()}};
+ cv.onpointerup=()=>{if(z&&!z.m){q.tah=0;q.x=naKam(q.km);q.kresli()}z=null};cv.onpointercancel=()=>{z=null}}
+function shop(){
+ const m=wallet(),ciel=ODM.find(o=>o.cena>m),mam=db.kupy.filter(k=>!k.hotovo).sort((a,b)=>b.t-a.t),old=db.kupy.filter(k=>k.hotovo).sort((a,b)=>b.hotovo-a.hotovo);
+ app.innerHTML=topbar()+`<div class="w">${hero('Tokeny','<span class="k b">Za cvičenie</span>')}${hint('minca','odmeny')}
+ <section class="card"><div class="zost">${COIN}<span><span class="k">Máš</span><b>${tokenov(m)}</b></span></div>${ciel?`<div class="dalej"><span class="pas"><i style="width:${m/ciel.cena*100}%"></i></span><span class="m">Ešte ${ciel.cena-m}: ${esc(ciel.nazov)}</span></div>`:''}${HRA?`<button class="r" data-go="hra"><span>Minihry<span class="m">${canAny()?'dnes môžeš hrať o tokeny':VOLNO?'bez tokenov môžeš hrať stále':todays().length>=MINS?'dnes už odohrané':'odomknú sa po tréningu'}</span></span>${ico.chev}</button>`:''}</section>
+ ${mam.length?`<div class="sec"><span class="k">Tvoje poukážky</span></div><div class="card">${mam.map(k=>`<button class="r" data-kupa="${k.id}"><span>${esc(k.nazov)}<span class="m">kúpené ${dm(k.t)}</span></span>${ico.chev}</button>`).join('')}</div>`:''}
+ <div class="sec"><span class="k">Čo si vyberieš?</span></div><div class="card">${ODM.map((o,i)=>`<button class="r" data-odm="${i}"><span>${esc(o.nazov)}<span class="m">${m>=o.cena?'môžeš si vybrať':'chýba ti '+(o.cena-m)}</span></span><span class="cena">${COIN}${o.cena}</span></button>`).join('')}</div>
+ <section class="card gap"><details><summary>Ako získam tokeny${ico.chev}</summary><div class="nav"><p>Tréning aspoň s ${MINS} sériami: ${tokenov(ZA)}, najviac ${MAXT}× za týždeň.</p>${BT?`<p>Druhý tréning v tom istom týždni: ešte ${BT} navyše.</p>`:''}${BM?`<p>Štyri týždne po sebe s dvomi tréningami: ešte ${BM} navyše.</p>`:''}${HRA?`<p>Minihra v deň tréningu: získaš až ${HV}, ale môžeš aj ${HP} stratiť.</p>`:''}${B13?`<p>Za trinásty tréning: ${B13} navyše.</p>`:''}${ZC&&CE?`<p>Za každú dokončenú cestu na Rysy: ${ZC} navyše.</p>`:''}<p>Za ťažšie váhy sa tokeny nedávajú. Ráta sa, že prídeš.</p></div></details></section>
+ ${old.length?`<div class="sec"><span class="k">Už využité</span></div><div class="card">${old.map(k=>`<div class="r"><span>${esc(k.nazov)}<span class="m">${dm(k.hotovo)}</span></span>${ico.check}</div>`).join('')}</div>`:''}</div>`;
+}
+// MINIHRY: o tokeny iba v deň tréningu a obmedzený počet pokusov za deň (odmeny.js, pokusov).
+// Bez tokenov sa dá hrať stále: hra ide do straty troch životov a zapisuje sa najlepšie skóre (db.naj).
+const H=O.hra||{}, hn=(k,d)=>+H[k]>=0?+H[k]:d, HRA=H.zapnuta!==false&&ODM.length>0, KRAD=20, POCTIV=6, VELKA=18, MALA=14, NULA=10;
+const HV=hn('velkaVyhra',10), HM=hn('vyhra',5), HP=hn('prehra',5), POK=Math.max(1,hn('pokusov',1));
+const HRY={c:{nazov:'Chyť trénera',popis:'Ťukni naňho skôr, než sa schová'},b:{nazov:'Naháňačka',popis:'Preskakuj, podliezaj a dobehni ho'}};
+const dnesHry=()=>db.hry.filter(h=>dkey(h.t)===today());
+const canPlay=g=>HRA&&(demo||dnesHry().length<POK&&!dnesHry().some(h=>h.g===g)&&todays().length>=MINS), canAny=()=>canPlay('c')||canPlay('b');
+// Náročnosť sa pri každej hre prispôsobuje zvlášť: po vydarenej hre pridá, po nevydarenej uberie
+const level=g=>db.hry.filter(h=>h.k&&h.g===g).reduce((a,h)=>Math.max(0,Math.min(7,a+(h.n>=17?1:h.n<12?-1:0))),2);
+const VOLNO=H.nekonecna!==false, skore=(g,n)=>g==='b'?n+' m':n+'×';
+let G=null;
+const teaser=()=>canAny()?`<button class="tok hr" data-go="hra"><span><img src="trener/vrece.webp" alt=""><span>Tréner ti ide po tokenoch!<span class="m" style="display:block">${demo?'V ukážke môžeš hrať stále':POK===1?'Vyber si hru, dnes máš jeden pokus':'Zastav ho v minihre'}</span></span>${ico.chev}</span></button>`:'';
+const zamok=()=>todays().length<MINS?`O tokeny sa hrá, keď dnes uložíš ${pl(MINS,'sériu','série','sérií')}.`:'O tokeny si dnes už hral. Ďalšia šanca príde po ďalšom tréningu.';
+const art=(g,sam)=>g==='c'?`<span class="art"><span class="lok"></span><span class="lok"><img src="trener/zlodej.webp" alt=""></span><span class="lok"></span></span>`:`<span class="art b"><img src="tato/beh1.webp" alt="">${sam?'':'<img src="trener/uteka.webp" alt="">'}</span>`;
+function games(){
+ app.innerHTML=topback('odmeny','Za cvičenie','Minihry')+`<div class="w plny">${coach('zlodej',pick(X.hra?.uvod,'hra'),Array.isArray(X.hra?.uvod),1)}
+ <div class="hry">${Object.entries(HRY).map(([g,h])=>{const m=Math.max(0,...db.hry.filter(x=>x.g===g&&x.k).map(x=>x.n));return `<button data-go="hra-${g}">${art(g)}<span class="r big"><span>${h.nazov}<span class="m">${db.naj[g]?'Tvoj rekord '+skore(g,db.naj[g]):h.popis}</span></span>${m>=VELKA?`<span class="pill a">${ico.cup}Majster</span>`:ico.chev}</span></button>`}).join('')}</div>
+ <p class="nav" style="padding:14px 0 0;text-align:center">${canAny()?demo?'V ukážke môžeš hrať koľkokrát chceš.':POK===1?'Dnes máš jeden pokus o tokeny, tak si dobre vyber.':'O tokeny môžeš hrať každú hru raz za deň.':zamok()}${VOLNO&&!demo?' Bez tokenov môžeš hrať, koľko chceš.':''}</p></div>`;
+}
+function game(g){
+ if(G?.on)return;const h=HRY[g];if(!h)return games();
+ if(G?.volno){const q=G;app.innerHTML=topback('hra','Nekonečná hra',h.nazov)+`<div class="w vysl"><h2 style="font:800 30px/1.2 var(--disp)">${q.rek?'Nový rekord!':'Koniec hry'}</h2><div class="dvaja">${g==='c'?`<img src="trener/${q.rek?'chyteny':'vrece'}.webp" alt="">`:''}${g==='b'||q.rek?`<img src="tato/${q.rek?'vyhra':'beh2'}.webp" alt="">`:''}</div>
+  <div class="kpi"><div><span class="k">${g==='c'?'Chytil si ho':'Zabehol si'}</span><b class="b">${skore(g,q.ok)}</b></div><div><span class="k">Tvoj rekord</span><b>${skore(g,db.naj[g])}</b></div></div>
+  <div class="col"><button class="main" data-act="volno">${ico.play}Hrať znova</button><button class="wide" data-go="hra">Hotovo</button></div></div>`;return}
+ if(G){const q=G;app.innerHTML=topback('hra','Minihra',h.nazov)+`<div class="w vysl">${X.hra?`<div class="bub"><span class="k b">Mini tréner</span>${esc(pick(X.hra[q.d>0?'vyhra':q.d<0?'prehra':'nic'],q.d>0?'vyhra':q.d<0?'prehra':'nic')||'')}</div>`:''}<div class="dvaja"><img src="trener/${q.d>0?'chyteny':q.d<0?'vrece':'prekvapeny'}.webp" alt="">${q.d>0?'<img src="tato/vyhra.webp" alt="">':''}</div>
+  <div class="kpi"><div>${g==='c'?`<span class="k">Chytil si ho</span><b class="b">${q.ok}×</b><span class="m">z ${KRAD}</span>`:`<span class="k">${q.kon>0?'Dobehol si ho':'Ušiel ti po'}</span><b class="b">${q.kon>0?CIEL:Math.floor(q.x/36)} m</b><span class="m">${q.kon>0?q.zivoty===3?'bez zakopnutia':pl(3-q.zivoty,'zakopnutie','zakopnutia','zakopnutí'):'z '+CIEL+' m'}</span>`}</div><div><span class="k">Tokeny</span><b>${q.d>0?'+':q.d<0?'−':''}${Math.abs(q.d)}</b><span class="m">spolu ${wallet()}</span></div></div>
+  <p class="nav" style="padding:14px 0 0">${q.prva&&q.ok<NULA?'Prvá hra je na skúšku, preto si nič nestratil.':canAny()?'':'Ďalšia hra o tokeny ťa čaká po ďalšom tréningu.'}</p>
+  <div class="col">${canPlay(g)?'<button class="main" data-act="hraj">Hrať znova</button>':''}${VOLNO?'<button class="wide" data-act="volno">Hrať ďalej bez tokenov</button>':''}<button class="${canPlay(g)?'wide':'main'}" data-go="${canAny()?'hra':'cvicit'}">Hotovo</button></div></div>`;return}
+ const len=VOLNO&&!canPlay(g); // dnes už iba hra bez tokenov
+ const zis=g==='c'?[[`${VELKA} až ${KRAD} zásahov`,1],[`${MALA} až ${VELKA-1} zásahov`,2],[`${NULA} až ${MALA-1} zásahov`,3],[`Menej ako ${NULA} zásahov`,4]]:[['Dobehneš ho bez zakopnutia',1],['Dobehneš ho',2],['Ujde ti tesne pred cieľom',3],['Ujde ti skôr',4]];
+ app.innerHTML=topback('hra','Minihra',h.nazov)+`<div class="w plny">
+ <section class="card" style="flex:1;display:flex;flex-direction:column">${art(g,len)}<div class="nav" style="border-top:0">${(len?g==='c'?['Tréner vykúka zo skriniek čoraz rýchlejšie. Ťukni naňho skôr, než sa schová.','Keď nemá mincu, nechaj ho tak. Po troch chybách je koniec.']:['Bež čo najďalej, postupne zrýchľuješ.','Činky a lavičky preskoč, pod boxovacím vrecom sa skrč. Po treťom zakopnutí je koniec.']:g==='c'?['Tréner vykúka zo skriniek a berie tokeny. Ťukni naňho skôr, než sa schová.','Keď nemá mincu, nechaj ho tak. Inak ti jeden zásah odpočítam.']:[`Tréner uteká s tokenom. Dobehneš ho po ${CIEL} metroch.`,'Činky a lavičky preskoč, pod boxovacím vrecom sa skrč. Môžeš zakopnúť dvakrát, tretíkrát ti ujde.']).map(x=>`<p>${x}</p>`).join('')}</div>
+ ${len?`<div class="r"><span>Tvoj rekord</span><span class="cena">${db.naj[g]?skore(g,db.naj[g]):'zatiaľ žiadny'}</span></div>`:zis.map(([a,b])=>`<div class="r" style="min-height:46px;padding-block:8px"><span>${a}</span><span class="cena">${COIN}${['','+'+HV,'+'+HM,'0',HP?'−'+HP:'0'][b]}</span></div>`).join('')}</section>
+ ${len||db.hry.some(x=>x.g===g)?'':'<p class="nav" style="padding:12px 0 0">Prvá hra je na skúšku, tokeny v nej nestratíš.</p>'}
+ <div class="col">${canPlay(g)?`<button class="main" data-act="hraj">${ico.play}Hrať o tokeny</button>`:`<p class="nav" style="text-align:center;padding:0">${zamok()}</p>`}${VOLNO?`<button class="${canPlay(g)?'wide':'main'}" data-act="volno">Hrať bez tokenov${!len&&db.naj[g]?', rekord '+skore(g,db.naj[g]):''}</button>`:''}</div></div>`;
+}
+function hraj(volno){
+ const g=location.hash.slice(5);if(G?.on||!HRY[g]||!(volno?VOLNO&&HRA:canPlay(g)))return;
+ if(volno){stopRest();G={on:1,g,ok:0,lvl:2,volno:1};document.body.classList.add('hra');scrollTo(0,0);g==='b'?beh():chyt();odpocet(3);return}
+ stopRest();const prva=!db.hry.some(h=>h.g===g),lvl=level(g),rec={t:Date.now(),n:0,d:0,k:0,g};
+ // Pokus sa zapíše hneď na začiatku, takže zatvorením aplikácie sa nedá hrať znova
+ db.hry.push(rec);if(!save()){db.hry.pop();return}
+ G={on:1,g,ok:0,lvl,rec,prva};document.body.classList.add('hra');scrollTo(0,0);g==='b'?beh():chyt();odpocet(3)}
+function chyt(){
+ const seq=[...Array(KRAD).fill(1),...Array(POCTIV).fill(0)];for(let i=seq.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seq[i],seq[j]]=[seq[j],seq[i]]}
+ if(!seq[0]){const j=seq.indexOf(1);seq[0]=1;seq[j]=0}
+ Object.assign(G,{i:0,seq,zivoty:3,last:-1,cur:null,go:dalsi});
+ app.innerHTML=topback('hra','Minihra','Chyť trénera')+`<div class="w hrac"><div class="hbar"><span><span class="k">Chytil si ho</span><b id="hok">0×</b></span>${G.volno?zivotyRek('c'):`<span class="m" id="hzo">Zostáva ${seq.length}</span>`}</div><span class="pas"><i id="hpas" style="width:0"></i></span>
+ <div class="skr" id="skr">${[...Array(9)].map((_,i)=>`<button data-sk="${i}" aria-label="Skrinka ${i+1}"><span class="fig"><span><img src="trener/zlodej.webp" alt="">${COIN}</span></span></button>`).join('')}<div class="vrch" id="vrch">3</div></div></div>`;
+ if(G.volno)srdcia();
+ $('skr').onpointerdown=e=>{const b=e.target.closest('[data-sk]');if(b)zasah(b)}}
+function odpocet(n){const v=$('vrch');v.style.display='grid';v.textContent=n;if(n)G.tm=setTimeout(()=>odpocet(n-1),700);else{v.style.display='none';G.go()}}
+const BEZ=['palec','stopky','voda'];for(const f of ['zlodej','chyteny',...BEZ])new Image().src=`trener/${f}.webp`;
+const vykuk=(k,z)=>{const el=document.querySelector(`[data-sk="${k}"]`);el.querySelector('img').src=`trener/${z?'zlodej':BEZ[Math.floor(Math.random()*BEZ.length)]}.webp`;el.className='von'+(z?'':' nik');return el};
+// V nekonečnej hre stojí omyl život, v hre o tokeny jeden zásah
+const omyl=()=>{if(G.volno){G.zivoty--;srdcia()}else G.ok=Math.max(0,G.ok-1)};
+function dalsi(){const g=G;if(!g?.on)return;if(g.volno?g.zivoty<1:g.i>=g.seq.length)return koniec();
+ let k;do k=Math.floor(Math.random()*9);while(k===g.last);g.last=k;const z=g.volno?+(!g.i||Math.random()<.8):g.seq[g.i];g.cur={el:vykuk(k,z),z};
+ // Od druhej tretiny občas naraz vykukne aj druhý bez mince a mätie
+ if(z&&g.i>8&&Math.random()<.4)g.cur.kl=vykuk((k+1+Math.floor(Math.random()*8))%9,0);
+ g.tm=setTimeout(()=>{if(z&&g.volno)omyl();uprac(z?'zle':'')},g.volno?Math.max(340,1200*.982**g.i):(1250-g.lvl*85)*(1-.3*g.i/g.seq.length))}
+function zasah(b){const c=G?.cur;if(!c)return;
+ if(c.kl===b){c.kl=null;b.classList.remove('von');b.classList.add('zle');setTimeout(()=>b.classList.remove('zle'),300);omyl();$('hok').textContent=G.ok+'×';navigator.vibrate?.([60,50,60]);return}
+ if(c.el!==b)return;clearTimeout(G.tm);if(c.z)G.ok++;else omyl();navigator.vibrate?.(c.z?35:[60,50,60]);uprac(c.z?'chyt':'zle',1)}
+function uprac(tr,hit){const g=G,{el,kl}=g.cur;g.cur=null;g.i++;if(tr)el.classList.add(tr);if(tr==='chyt'){el.classList.add('nik');el.querySelector('img').src='trener/chyteny.webp'}if(!hit)el.classList.remove('von');kl?.classList.remove('von');
+ $('hok').textContent=g.ok+'×';if(g.volno)pasRek(g.ok);else{$('hzo').textContent='Zostáva '+(g.seq.length-g.i);$('hpas').style.width=g.i/g.seq.length*100+'%'}
+ g.tm=setTimeout(()=>{el.className='';if(kl)kl.className='';dalsi()},hit?300:230)}
+// NAHÁŇAČKA: tato beží za trénerom, preskakuje nízke prekážky a podlieza boxovacie vrecia
+const TATO={};for(const f of ['beh1','beh2','skrc','vyhra']){TATO[f]=new Image();TATO[f].src=`tato/${f}.webp`}
+const OBR={};for(const f of ['trener/beh1','trener/beh2','trener/skrc','trener/skok','trener/chyteny','hra/stena','hra/podlaha','hra/token','hra/kettle','hra/cinka','hra/lavica','hra/kotuce','hra/debna','hra/vrece']){OBR[f]=new Image();OBR[f].src=f+'.webp'}
+// Prekážky: šírka a výška v scéne
+const PREK={kettle:[26,35],cinka:[54,30],lavica:[58,30],kotuce:[42,32],debna:[44,32],vrece:[30,94]}, NIZKE=['kettle','cinka','lavica','kotuce','debna'];
+const SV=340, BX=40, CIEL=250; // šírka scény, miesto bežca, dĺžka v metroch
+// Plátno podľa miesta na obrazovke, aj keď sa počas hry zmení (lišta prehliadača, otočenie)
+function rozmer(){const c=$('platno'),d=Math.min(2,devicePixelRatio||1);c.width=c.clientWidth*d;c.height=c.clientHeight*d;G.mier=c.width/SV;G.vys=c.height/G.mier;G.ctx=c.getContext('2d');G.ctx.imageSmoothingQuality='high'}
+function beh(){
+ Object.assign(G,{tok:[],dtok:.8,zber:0,iskry:0,x:0,y:0,vy:0,skrc:0,drzi:false,zivoty:3,imun:0,spom:0,prek:[],dal:SV+160,tx:255,t:0,kon:0,go:()=>{G.pred=performance.now();G.raf=requestAnimationFrame(snimka)}});
+ app.innerHTML=topback('hra','Minihra','Naháňačka')+`<div class="w hrac"><div class="hbar"><span><span class="k">${G.volno?'Zabehol si':'Do cieľa'}</span><b id="hok">${G.volno?0:CIEL} m</b></span>${G.volno?zivotyRek('b'):'<span class="srd" id="hzo" aria-label="Životy"></span>'}</div><span class="pas"><i id="hpas" style="width:0"></i></span>
+ <div class="scena" id="skr"><canvas id="platno"></canvas><div class="vrch" id="vrch">3</div></div>
+ <div class="ovl"><button id="bskrc">${IC('M12 5v14m-6-6 6 6 6-6')}Skrčiť sa</button><button id="bskok">${IC('M12 19V5m-6 6 6-6 6 6')}Skočiť</button></div></div>`;
+ const c=$('platno');
+ c.onpointerdown=$('bskok').onpointerdown=e=>{e.preventDefault();skok()};
+ const b=$('bskrc');b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}skrc(true)};b.onpointerup=b.onpointercancel=()=>skrc(false);
+ b.oncontextmenu=$('bskok').oncontextmenu=c.oncontextmenu=e=>e.preventDefault();
+ for(const m of[...Object.values(TATO),...Object.values(OBR)])m.onload=()=>{if(G?.g==='b'&&G.on&&!G.t)kresli()};srdcia();rozmer();kresli()}
+// Nekonečná hra: vpravo hore životy a rekord, pás ukazuje, ako ďaleko je rekord
+const zivotyRek=g=>`<span style="display:grid;justify-items:end;gap:4px"><span class="srd" id="hzo" aria-label="Životy"></span><span class="m" id="hrek">${db.naj[g]?'Rekord '+skore(g,db.naj[g]):'Prvý pokus'}</span></span>`;
+const pasRek=n=>{const r=db.naj[G.g];$('hpas').style.width=(r?Math.min(1,n/r)*100:0)+'%';if(r&&n>r)$('hrek').textContent='Nový rekord!'};
+// Rýchlosť behu. V nekonečnej hre pomaly rastie, po 1600 metroch už zostáva rovnaká (2,6-krát vyššia než na štarte).
+const rychlost=g=>{const m=g.x/36;return(g.volno?185*(1+1.6*Math.min(1,m/1600)):(175+g.lvl*13)*(1+.35*Math.min(1,m/CIEL)))*(g.spom?.55:1)};
+const srdcia=()=>$('hzo').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 24" class="${i<=G.zivoty?'':'pr'}"><path d="M12 20.5 4.2 12.8a5 5 0 0 1 7.1-7l.7.7.7-.7a5 5 0 0 1 7.1 7z"/></svg>`).join('');
+function skok(){if(G?.g!=='b'||!G.on)return;if(G.y===0&&!G.kon){G.vy=510;G.skrc=0}}
+function skrc(z){if(G?.g!=='b'||!G.on)return;G.drzi=z;if(z){G.skrc=.7;if(G.y>0)G.vy=Math.min(G.vy,-650)}}
+addEventListener('keydown',e=>{if(G?.g!=='b'||!G.on||e.repeat)return;if(e.key==='ArrowUp'||e.key===' '){e.preventDefault();skok()}else if(e.key==='ArrowDown'){e.preventDefault();skrc(true)}});
+addEventListener('keyup',e=>{if(e.key==='ArrowDown')skrc(false)});
+const lezi=()=>G.y===0&&(G.drzi||G.skrc>0);
+function snimka(n){const g=G;if(!g?.on||g.pauza)return;let dt=Math.min(.1,Math.max(0,(n-g.pred)/1000));g.pred=n;while(dt>0&&g.on){krok(Math.min(dt,.016));dt-=.016}if(!g.on)return;kresli();g.raf=requestAnimationFrame(snimka)}
+// Trénerovi raz za čas vypadne z vačku token. Zostane ležať na zemi a tato ho pozbiera, aj keď práve skáče.
+// Je to len pre oči, o výsledku rozhoduje dobehnutie. Keď trénera chytí, vysypú sa mu všetky a pozbiera aj tie.
+function tokeny(dt){const g=G,v=g.kon?0:rychlost(g),hod=(vx,vy,y)=>g.tok.push({x:g.tx+16,y,vx,vy,t:0});
+ if(!g.kon&&(g.dtok-=dt)<=0){hod(20+Math.random()*40,90+Math.random()*50,34);g.dtok=2+Math.random()*1.8}
+ if(g.kon>0&&!g.sypal){g.sypal=true;for(let i=0;i<9;i++)hod(-110+i*27,170+Math.random()*130,44)}
+ for(const k of g.tok){k.t+=dt;
+  if(k.z!=null){k.z=Math.min(1,k.z+dt/.2);k.x=k.x0+(BX+24-k.x0)*k.z;k.y=k.y0+(g.y+42-k.y0)*k.z;if(k.z===1){g.zber++;g.iskry=.28}continue}
+  k.x+=(k.vx-v)*dt;k.vy-=620*dt;k.y+=k.vy*dt;if(k.y<0){k.y=0;k.vy=k.vy<-60?-k.vy*.45:0;k.vx*=.5}
+  if(!g.kon&&k.x<BX+44||g.kon>0&&k.t>.5+(k.x%7)*.03)Object.assign(k,{z:0,x0:k.x,y0:k.y})}
+ g.tok=g.tok.filter(k=>k.z!==1);g.iskry=Math.max(0,g.iskry-dt)}
+function krok(dt){const g=G,p=Math.min(1,g.x/36/CIEL);g.t+=dt;
+ if(g.y>0||g.vy>0){g.y+=g.vy*dt;g.vy-=1550*dt;if(g.y<=0){g.y=0;g.vy=0}}
+ g.skrc=Math.max(0,g.skrc-dt);g.imun=Math.max(0,g.imun-dt);g.spom=Math.max(0,g.spom-dt);
+ if(!g.volno)tokeny(dt);
+ if(g.kon){g.kt+=dt;if(g.kon<0)g.tx+=260*dt;else g.tx+=(BX+62-g.tx)*Math.min(1,dt*8);if(g.kt>1.5)koniec();return}
+ const v=rychlost(g);g.x+=v*dt;
+ g.tx+=(255-155*p+(g.spom?30:0)-g.tx)*Math.min(1,dt*3);
+ for(const o of g.prek)o.x-=v*dt;g.prek=g.prek.filter(o=>o.x>-60);
+ g.dal-=v*dt;if(g.dal<=0&&(g.volno||p<.93)){const vis=Math.random()<.4,k=vis?'vrece':NIZKE[Math.floor(Math.random()*NIZKE.length)];g.prek.push({x:SV+20,vis,k,s:PREK[k][0],h:vis?0:30});g.dal=v*(1.15-g.lvl*.03+Math.random()*.8)}
+ // Kolízie sú o pár bodov miernejšie, než vyzerá obrázok
+ if(!g.imun)for(const o of g.prek){if(o.x+4>BX+32||o.x+o.s-4<BX+10)continue;if(o.vis?!lezi():g.y<o.h-7){g.zivoty--;g.imun=1.3;g.spom=.7;navigator.vibrate?.([60,40,60]);srdcia();if(!g.zivoty){g.kon=-1;g.kt=0}break}}
+ if(g.volno){g.ok=Math.floor(g.x/36);if(g.ok!==g.vid){g.vid=g.ok;$('hok').textContent=g.ok+' m';pasRek(g.ok)}return}
+ if(g.x/36>=CIEL&&!g.kon){g.kon=1;g.kt=0;g.prek=[];navigator.vibrate?.([80,60,160])}
+ g.ok=g.kon>0?[13,15,17,20][g.zivoty]:Math.min(13,Math.floor(p*14));
+ const zo=Math.max(0,Math.ceil(CIEL-g.x/36))+' m';if($('hok').textContent!==zo){$('hok').textContent=zo;$('hpas').style.width=p*100+'%'}}
+function utekac(c,zem,tien){const g=G;
+ // Tréner uteká, sám preskakuje a podlieza, takže napovedá, čo príde
+ const K=88/314,stred=g.tx+21;let hop=0,dole=false;if(!g.kon)for(const o of g.prek){const d=o.x+o.s/2-stred,r=36+o.s/2;if(Math.abs(d)<r){if(o.vis)dole=true;else hop=Math.max(hop,50*(1-(d/r)**2))}}
+ const po=g.kon>0?'chyteny':dole?'skrc':hop>4?'skok':Math.floor(g.t*8)%2?'beh2':'beh1',tr=OBR['trener/'+po],token=(x,y,r,sir=1)=>{const m=OBR['hra/token'];if(m.naturalWidth)c.drawImage(m,x-r*sir,y-r,2*r*sir,2*r)};
+ tien(stred,34);for(const k of g.tok)token(k.x,zem-4-k.y,8*(1-.4*(k.z||0)),.25+.75*Math.abs(Math.cos(k.t*(k.y?9:4))));
+ if(tr.naturalWidth){const w=tr.naturalWidth*K,h=tr.naturalHeight*K,x=stred-w/2,y=zem+4-h-hop;c.drawImage(tr,x,y,w,h);
+  // Najväčší token drží v ruke; keď ho tato chytí, preletí k nemu
+  const[fx,fy]={beh1:[.93,.36],beh2:[.93,.45],skrc:[.95,.8],skok:[.93,.08],chyteny:[.9,.3]}[po];let mx=x+w*fx,my=y+h*fy;
+  if(g.kon>0){const q=Math.min(1,g.kt/.65);mx+=(BX+40-mx)*q;my+=(zem-76-my)*q-Math.sin(q*Math.PI)*30}
+  if(!(g.kon>0&&g.kt>.65))token(mx,my,10)}}
+function kresli(){const g=G,c=g.ctx,W=SV,H=g.vys,zem=H-58,R=(f,x,y,w,h)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
+ c.setTransform(g.mier,0,0,g.mier,0,0);R('#dfe8ff',0,0,W,H);
+ // Stena sa posúva pomalšie než podlaha, obe sa opakujú dokola
+ const pas=(m,x,y,h)=>{if(!m.naturalWidth)return false;const w=h*m.naturalWidth/m.naturalHeight;for(let q=-(x%w);q<W;q+=w)c.drawImage(m,q,y,w+.6,h);return true};
+ pas(OBR['hra/stena'],g.x*.45,0,zem);if(!pas(OBR['hra/podlaha'],g.x,zem,H-zem))R('#141a2b',0,zem,W,H-zem);
+ const tien=(x,w)=>{c.fillStyle='#05081a80';c.beginPath();c.ellipse(x,zem+6,w/2,3.5,0,0,7);c.fill()};
+ for(const o of g.prek){const n=o.k||(o.vis?'vrece':'lavica'),m=OBR['hra/'+n],[,h]=PREK[n],w=o.s;if(o.vis){const top=zem-62-h;for(let y=top+4;y>-6;y-=7){R('#141a2b',o.x+w/2-2.5,y-7,5,6);R('#8b93a7',o.x+w/2-1,y-6,2,4)}if(m.naturalWidth)c.drawImage(m,o.x,top,w,h)}
+  else{tien(o.x+w/2,w);if(m.naturalWidth)c.drawImage(m,o.x,zem+6-h,w,h)}}
+ if(!g.volno)utekac(c,zem,tien);
+ tien(BX+21,34*(1-Math.min(.5,g.y/160)));
+ // Bežec: výšky sú v pomere k obrázkom, stred tela je vždy na tom istom mieste
+ const chyt2=g.kon>0&&g.kt>.65,f=chyt2?'vyhra':lezi()?'skrc':g.volno&&g.kon?'beh2':g.kon||g.y>0?'beh1':Math.floor(g.t*8)%2?'beh1':'beh2',b=TATO[f];
+ if(b.naturalWidth&&(!g.imun||g.kon||Math.floor(g.t*14)%2)){const k=84/314,w=b.naturalWidth*k,h=b.naturalHeight*k;c.drawImage(b,Math.round(BX+21-w*(f==='beh1'?.53:.5)),Math.round(zem+4-h-g.y),w,h)}
+ if(g.iskry){const q=1-g.iskry/.28;c.strokeStyle='#ffd166';c.lineWidth=3;c.lineCap='round';c.beginPath();for(let i=0;i<8;i++){const u=i*Math.PI/4,r=20+q*16;c.moveTo(BX+24+Math.cos(u)*r,zem-46-g.y+Math.sin(u)*r);c.lineTo(BX+24+Math.cos(u)*(r+7*(1-q)),zem-46-g.y+Math.sin(u)*(r+7*(1-q)))}c.stroke()}
+ if(g.kon){const rek=g.volno&&g.ok>db.naj.b,tx=g.volno?rek?'Nový rekord!':'Koniec!':g.kon>0?'Mám ťa!':'Ušiel ti!';c.font='800 40px "Bricolage Grotesque",sans-serif';c.textAlign='center';c.lineWidth=8;c.lineJoin='round';c.strokeStyle='#fff';c.strokeText(tx,W/2,H*.34);c.fillStyle=g.kon>0||rek?'#0037b0':'#93000a';c.fillText(tx,W/2,H*.34)}}
+// Najlepšie skóre sa zapíše aj vtedy, keď z rozohranej hry odíde
+function zapisRek(g){g.rek=g.ok>db.naj[g.g];if(g.rek){db.naj[g.g]=g.ok;save()}}
+function koniec(){const g=G,r=g.rec;g.on=0;if(g.volno){zapisRek(g);document.body.classList.remove('hra');render();scrollTo(0,0);return}r.n=g.ok;r.k=1;r.d=g.ok>=VELKA?HV:g.ok>=MALA?HM:g.ok>=NULA||g.prva?0:-Math.min(HP,wallet());g.d=r.d;save();document.body.classList.remove('hra');render();scrollTo(0,0)}
+function zrus(){if(!G)return;if(G.on&&G.volno)zapisRek(G);clearTimeout(G.tm);cancelAnimationFrame(G.raf);G=null;document.body.classList.remove('hra')}
+function pauza(){if(!G?.on)return;clearTimeout(G.tm);cancelAnimationFrame(G.raf);G.pauza=true;G.drzi=false;G.cur=null;for(const e of document.querySelectorAll('[data-sk]'))e.className='';const v=$('vrch');v.style.display='grid';v.innerHTML='<button class="main" style="width:auto" data-act="pokr">Pokračovať</button>'}
+function voucher(id){const k=db.kupy.find(x=>x.id===id);if(!k)return;cur=k;open(`<div class="vit">${db.bezTrenera?'':'<img src="trener/minca.webp" alt="">'}<span class="k b">Poukážka</span><h2>${esc(k.nazov)}</h2><p>Kúpené ${dm(k.t)} za ${tokenov(k.cena)}.</p></div><div class="col"><button class="main" data-act="posli">Poslať správu</button><button data-act="vyuzite">Označiť ako využité</button><button class="plain" data-act="vratodm">Vrátiť a dostať tokeny späť</button><button data-act="close">Zavrieť</button></div>`)}
+// SPRIEVODCA: pri prvom otvorení prevedie aplikáciou. Texty sú v texty.js (privitanie, sprievodca).
+// Tato kliká v skutočnej aplikácii: postavička ukáže, kam ťuknúť, a ďalší krok príde až potom. Iné tlačidlá zatiaľ nereagujú.
+// Záznamy sú počas neho vymyslené a nič sa neukladá, po skončení sa vrátia skutočné.
+// h = obrazovka, c = čo sa osvetlí, ok = kedy je krok splnený (bez ok sa pokračuje tlačidlom Ďalej), pred = príprava kroku
+const SC='hrudstroj', SG='partia-'+GROUPS.indexOf(exo(SC).group), naHash=h=>()=>location.hash==='#'+h, tuk=q=>()=>!!spr.klik?.closest(q);
+const KROKY=[
+ {k:'vitaj',poza:'mava'},
+ {k:'trener',poza:'dlan',aj:'trener/mava.webp'},
+ {k:'partia',poza:'ukazuje',c:[`[data-go="${SG}"]`],ok:naHash(SG)},
+ {k:'cvik',poza:'dlan',h:SG,c:[`[data-ex="${SC}"]`],ok:naHash('cvik-'+SC)},
+ {k:'hviezda',poza:'palec',h:'cvik-'+SC,c:['.hv'],ok:()=>jeObl(SC),pred(){if(jeObl(SC)){db.obl=db.obl.filter(x=>x!==SC);render()}}},
+ {k:'vaha',poza:'ukazuje',h:'cvik-'+SC,c:['.steps .st'],ok:tuk('[data-st="vaha"]')},
+ {k:'uloz',poza:'telefon',h:'cvik-'+SC,c:['.steps','[data-act="save"]'],ok:()=>db.sets.length>spr.pocet,pred(){spr.pocet=db.sets.length}},
+ {k:'serie',poza:'palec',h:'cvik-'+SC,c:['.dnes']},
+ {k:'oddych',poza:'boj',h:'cvik-'+SC,c:['#rest'],ok:()=>!rest,pred(){if(!rest)startRest(oddych())}},
+ {k:'minule',poza:'dlan',h:'cvik-'+SC,c:['.card.two']},
+ {k:'navod',poza:'ukazuje',h:'cvik-'+SC,c:['.pic','#navod summary'],ok:()=>$('navod')?.open,pred(){if($('navod'))$('navod').open=false}},
+ {k:'kalendar',poza:'telefon',h:'cvik-'+SC,c:['#nav-kalendar'],ok:naHash('kalendar')},
+ {k:'den',poza:'ukazuje',h:'kalendar',c:['.cal'],ok:tuk('[data-cal].on')},
+ {k:'zaznam',poza:'dlan',h:'kalendar',c:['#den']},
+ {k:'pokrok',poza:'telefon',h:'kalendar',c:['#nav-pokrok'],ok:naHash('pokrok')},
+ {k:'graf',poza:'palec',h:'pokrok',c:['.box']},
+ {k:'cesta',poza:'dlan',h:'pokrok',c:['.cesta .ch','.scena2'],ak:()=>CE},
+ {k:'tokeny',poza:'telefon',h:'pokrok',c:['#nav-odmeny'],ok:naHash('odmeny'),ak:()=>ODM.length},
+ {k:'odmeny',poza:'minca',h:'odmeny',c:['[data-odm="0"]','[data-odm="2"]'],ak:()=>ODM.length},
+ {k:'minihry',poza:'ukazuje',h:'odmeny',c:['.r[data-go="hra"]'],ok:naHash('hra'),ak:()=>HRA},
+ {k:'hry',poza:'boj',h:'hra',c:['.hry'],ak:()=>HRA},
+ {k:'koniec',poza:'poklona'}];
+let spr=null;const sd=$('spr');
+const sprText=k=>k==='vitaj'?X.privitanie:X.sprievodca?.[k], sprEls=()=>(spr.l[spr.i].c||[]).map(q=>document.querySelector(q)).filter(e=>e?.getClientRects().length);
+function welcome(){const l=KROKY.filter(x=>sprText(x.k)?.nadpis&&(!x.ak||x.ak())&&!(x.k==='trener'&&db.bezTrenera));if(!l.length||spr)return;
+ dlg.close();stopRest();$('toast').className='';for(const x of l)new Image().src=`sprievodca/${x.poza}.webp`;
+ spr={db,l,i:0,tm:setInterval(sprOver,250)};db=clean({...sample(),obl:['kladka'],bezTrenera:db.bezTrenera});draft={};calM=calD=null;via='';sel='';document.body.classList.add('spr');sd.hidden=false;sprKrok(0)}
+function sprKrok(i){const n=spr.l.length,x=spr.l[i],t=sprText(x.k),velky=!x.c,h='#'+(x.h||'cvicit');spr.i=i;spr.klik=null;
+ if(location.hash!==h||!i){history.replaceState(null,'',h);render()}x.pred?.();
+ const cakaj=x.ok&&sprEls().length;
+ sd.innerHTML=`<div class="svet${cakaj?' tuk':''}"></div><div class="sp${velky?' velky':''}"><div class="fg"><img src="sprievodca/${x.poza}.webp" alt="Dominik">${x.aj?`<img src="${x.aj}" alt="Mini tréner">`:''}</div>
+ <div class="bub" role="status"><h2>${esc(t.nadpis)}</h2><p>${esc(t.text||'')}</p>${t.podpis?`<p class="pod">${esc(t.podpis)}</p>`:''}
+ <div class="ov">${i===n-1?'':'<button class="plain" data-act="sprkon">Preskočiť</button>'}<span class="m">${i+1} z ${n}</span>${cakaj?'':`<button class="main" data-act="sprdal">${i===n-1?'Začať':'Ďalej'}</button>`}</div></div></div>`;
+ sprMiesto(1)}
+// Osvetlí, o čom je reč, a postavičku dá tesne pod to. Keď tam nie je miesto, dá ju nad to.
+function sprMiesto(posun){if(!spr)return;const sv=sd.querySelector('.svet'),sp=sd.querySelector('.sp'),els=sprEls();if(!els.length){if(posun)scrollTo(0,0);sv.style.cssText='left:50%;top:40%;width:0;height:0;outline:0';return}
+ const box=()=>{const r=els.map(e=>e.getBoundingClientRect());return{l:Math.min(...r.map(a=>a.left)),t:Math.min(...r.map(a=>a.top)),r:Math.max(...r.map(a=>a.right)),b:Math.max(...r.map(a=>a.bottom))}},
+  pevne=!!els[0].closest('nav,.top'),V=innerHeight,ch=sp.offsetHeight,hl=document.querySelector('.top').getBoundingClientRect().bottom;let b=box();
+ if(posun&&!pevne){if(b.t<hl+12||b.b+22+ch>V){scrollTo({top:scrollY+b.t-hl-14,behavior:'instant'});b=box()}}
+ const nad=pevne&&b.t>V/2,top=nad?b.t-ch-20:Math.min(b.b+22,V-ch-8),t=Math.max(b.t-7,4),l=Math.max(b.l-7,4),dole=nad?V-4:top-12;
+ sp.style.top=Math.max(8,top)+'px';sv.style.cssText=`left:${l}px;top:${t}px;width:${Math.min(b.r+7,innerWidth-4)-l}px;height:${Math.max(40,Math.min(b.b+7,dole)-t)}px`}
+// Splnený krok posunie ďalej. Keď sa tato tlačidlom telefónu vráti, sprievodca sa vráti s ním.
+function sprOver(){if(!spr||spr.r!==location.hash)return;const x=spr.l[spr.i];if(x.ok?.()){sprKrok(spr.i+1);return}
+ if(location.hash!=='#'+(x.h||'cvicit')){const j=spr.l.findLastIndex((y,k)=>k<spr.i&&y.c&&'#'+(y.h||'cvicit')===location.hash);sprKrok(j<0?spr.i:j);return}
+ sprMiesto()}
+function sprKoniec(){if(!spr)return;clearInterval(spr.tm);db=spr.db;spr=null;document.body.classList.remove('spr');sd.hidden=true;sd.innerHTML='';stopRest();calM=calD=null;draft={};sel='';via='';if(!demo)try{localStorage.setItem('moj-trening-vitaj','1')}catch{}history.replaceState(null,'','#cvicit');render();scrollTo(0,0)}
+for(const d of['mousedown','click'])document.addEventListener(d,e=>{if(!spr||sd.contains(e.target)&&e.target.closest('.sp'))return;
+ if(spr.l[spr.i].ok&&sprEls().some(q=>q.contains(e.target))){if(d==='click'){spr.klik=e.target;setTimeout(sprOver)}return}
+ e.preventDefault();e.stopImmediatePropagation();if(d==='click'){const b=sd.querySelector('.svet');b.classList.remove('sem');b.offsetWidth;b.classList.add('sem')}},true);
+addEventListener('hashchange',()=>setTimeout(sprOver));addEventListener('resize',()=>sprMiesto(1));
+const IC=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ico={star:IC('m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'),chev:IC('m9 5 7 7-7 7'),back:IC('M20 12H4m7-7-7 7 7 7'),fwd:IC('M4 12h16m-7-7 7 7-7 7'),play:IC('M8 5v14l11-7z'),check:IC('m5 12.5 4.5 4.5L19 7.5'),pero:IC('M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5'),minus:IC('M5 12h14'),plus:IC('M5 12h14M12 5v14'),cup:IC('M8 21h8M12 16v5M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.5 4M17 6h3v1a4 4 0 0 1-3.5 4')};
+const D2=['Ne','Po','Ut','St','Št','Pi','So'];
+const topbar=()=>`<div class="top"><div class="w"><span class="dot"></span>Môj tréning<span class="date">${D2[new Date().getDay()]} ${dm(Date.now())}</span></div></div>`;
+const topback=(go,kick,title,vpravo='')=>`<div class="top"><div class="w"><button class="round" data-go="${go}" aria-label="Späť">${ico.back}</button><div>${kick?`<span class="k b">${esc(kick)}</span>`:''}<h1>${esc(title)}</h1></div>${vpravo}</div></div>`;
+const hero=(t,r='')=>`<div class="hero"><h1>${t}</h1>${r}</div>`;
+const REK=`<span class="pill a">${ico.cup}Rekord</span>`;
+const lastTxt=id=>{const p=lastDay(id);return p.length?`Naposledy ${kg(best(p))}`:'Zatiaľ bez záznamu'};
+const bad=()=>(broken?'<p class="red">Staršie záznamy sa nepodarilo načítať. Ich kópia zostala v telefóne.</p>':'')+warn.map(m=>`<p class="red">${esc(m)}</p>`).join('');
+const todays=()=>db.sets.filter(s=>dkey(s.t)===today()).sort((a,b)=>a.t-b.t);
+const ago=t=>{const a=new Date();a.setHours(12,0,0,0);const b=new Date(t);b.setHours(12,0,0,0);const n=Math.round((a-b)/864e5);return n<1?'dnes':n===1?'včera':'pred '+n+' dňami'};
+// Názov dňa: hotový tréning, inak odcvičené partie
+const title=(k,l)=>{const r=db.runs.findLast(r=>dkey(r.t)===k&&l.some(s=>s.t>=r.t)),p=planOf(r);if(p&&l.every(s=>p.list.some(c=>c.ex===s.ex)))return p.name;
+ const g=GROUPS.filter(g=>l.some(s=>exo(s.ex).group===g));return g.length>4?'Celé telo':g.map((x,i)=>i?x.toLowerCase():x).join(', ').replace(/, ([^,]*)$/,' a $1')};
+const dayRows=(k,l)=>[...new Set(l.map(s=>s.ex))].map(x=>`<button class="r" data-day="${k}" data-dx="${esc(x)}"><span>${esc(exo(x).name)}<span class="m">${l.filter(s=>s.ex===x).map(kg).join(' · ')}</span></span>${ico.chev}</button>`).join('');
+const exRows=l=>[...new Set(l.map(s=>s.ex))].map(x=>`<button class="r" data-ex="${esc(x)}"><span>${esc(exo(x).name)}<span class="m">${l.filter(s=>s.ex===x).map(kg).join(' · ')}</span></span>${ico.chev}</button>`).join('');
+const needBackup=()=>db.sets.length>=30&&Date.now()-Math.max(db.zaloha,Math.min(...db.sets.map(s=>s.t)))>30*864e5;
+function home(){
+ const r0=run();if(r0&&!r0.warm&&!db.sets.some(s=>s.t>=r0.t)){db.runs.pop();save()}
+ const last=Math.max(0,...db.sets.map(s=>s.t)),away=last&&Date.now()-last>7*864e5&&(!demo||tip===TIP0)&&X.obrazovky?.navrat;
+ const r=run(),t=todays(),list=all().filter(e=>!db.hidden.includes(e.id)),wk=new Set(db.sets.filter(s=>s.t>=+monday()).map(s=>dkey(s.t))).size;
+ app.innerHTML=topbar()+`<div class="w">${hero(X.oslovenie?`Ahoj, ${esc(X.oslovenie).toLowerCase()}!`:'Môj tréning',wk?`<span class="k b">Týždeň ${VMAX&&wk<VI.ciel?wk+' z '+VI.ciel:wk+'×'}</span>`:'')}${bad()}${coach(away?'prekvapeny':'mava',pick(away||X.uvod,away?'navrat':'uvod'),1)}
+ ${r?`<section class="card" style="margin-bottom:28px"><div class="ch"><div><span class="k b">Rozpracovaný tréning</span><h2>${esc(planOf(r).name)}</h2></div><span class="pill">${planOf(r).list.filter(c=>doneIn(r,c.ex)).length}/${planOf(r).list.length}</span></div><div class="foot"><button class="main" data-start="${r.plan}">${ico.play}Pokračovať</button></div></section>`:''}
+ ${t.length&&skoncene()?`<button class="tok hot" data-go="hotovo"><span><span class="tick">${ico.check}</span><span>Tréning odcvičený<span class="m" style="display:block">${cviky(new Set(t.map(s=>s.ex)).size)} · ${serie(t.length)}, pozrieť alebo opraviť</span></span>${ico.chev}</span></button>`:t.length&&!r?`<section class="card teraz"><div><b>Tréning prebieha</b><span class="m">${cviky(new Set(t.map(s=>s.ex)).size)} · ${serie(t.length)}</span></div><button data-act="finish">Skončiť na dnes</button></section>`:''}
+ <h2 style="font:700 22px/1.25 var(--disp);margin-bottom:12px">${t.length&&skoncene()?'Chceš ešte niečo pridať?':t.length?'Čo precvičíš ďalej?':'Čo dnes precvičíš?'}</h2>
+ <div class="part"><button data-go="oblubene"><span class="obl">${ico.star}</span>Obľúbené<span class="m">${oblubene().length?cviky(oblubene().length):'pridaj hviezdičkou'}</span></button>${GROUPS.map((g,i)=>{const n=list.filter(e=>e.group===g);if(!n.length)return'';const l=db.sets.filter(s=>exo(s.ex).group===g);return `<button data-go="partia-${i}">${g}<span class="m">${l.length?ago(Math.max(...l.map(s=>s.t))):cviky(n.length)}</span></button>`}).join('')}</div>
+ ${t.length&&!skoncene()?`<div class="sec"><span class="k">Dnešné cviky</span><span class="m">${serie(t.length)}</span></div><section class="card">${exRows(t)}</section>`:''}
+ ${needBackup()?`<div class="sec"><span class="k">Záloha</span></div><div class="card"><p class="nav">Záznamy sú iba v tomto telefóne. Odlož si ich pre istotu aj inde.</p><button class="r" data-act="backup"><span>Uložiť zálohu</span>${ico.chev}</button></div>`:''}
+ ${PLANS.length?`<div class="sec"><span class="k">Hotové tréningy, ak chceš</span></div><div class="card">${PLANS.filter(p=>p.id!==r?.plan).map(p=>`<button class="r" data-start="${p.id}"><span>${esc(p.name)}<span class="m">${cviky(p.list.length)}</span></span>${ico.chev}</button>`).join('')}</div>`:''}
+ <div class="col"><button class="plain" data-act="more">Záloha a nastavenia</button></div></div>`;
+}
+function workout(){
+ const r=run();if(!r)return home();const p=planOf(r),nx=nextEx(r),dn=p.list.filter(c=>doneIn(r,c.ex)).length;
+ app.innerHTML=topback('cvicit','Tréning',p.name)+`<div class="w">${hero('Cviky',`<span class="k b">${dn}/${p.list.length}</span>`)}${hint('cinka','trening')}
+ ${T.rozcvicka?`<div class="card"><button class="r" data-act="warm" aria-pressed="${r.warm}"><span>Rozcvička<span class="m">${esc(T.rozcvicka)}</span></span><span class="tick">${ico.check}</span></button></div>`:''}
+ <section class="card gap">${p.list.map(c=>{const d=doneIn(r,c.ex);return`<button class="r" data-ex="${c.ex}"><span>${esc(exo(c.ex).name)}<span class="m">${lastTxt(c.ex)}</span></span>${d?`<span class="pill g">${ico.check}${serie(d)}</span>`:ico.chev}</button>`}).join('')}
+ <div class="foot">${nx?`<button class="main" data-ex="${nx.ex}">${ico.play}${dn?'Pokračovať':'Začať prvým cvikom'}</button>`:`<button class="main" data-act="finish">${ico.check}Dokončiť tréning</button>`}</div></section>
+ ${nx?'<div class="col"><button class="plain" data-act="finish">Ukončiť tréning skôr</button></div>':''}</div>`;
+}
+// Tréning je odcvičený až po ťuknutí na „Skončiť na dnes“. Nová séria po ukončení ho znova otvorí,
+// ale to, čo už bolo ukončené, ostáva započítané (zapocitane). Zabudnutý tréning sa ukončí sám ďalší deň.
+let cerstvy=false;
+const zapocitane=()=>db.hot>0&&dkey(db.hot)===today(), skoncene=()=>zapocitane()&&!db.sets.some(s=>s.t>db.hot);
+// Jednoručky sa zapisujú za jednu činku, preto sa rátajú dvakrát (okrem cvikov s jednou činkou)
+const objem=l=>Math.round(l.reduce((a,s)=>{const e=PRESET.find(x=>x.id===s.ex);return a+s.w*s.r*(e?.typ==='cinky'&&!e.jedna?2:1)},0));
+function summary(){
+ const l=todays();if(!l.length||!skoncene())return home();const rec=[...new Set(l.filter(isRec).map(s=>s.ex))];
+ const vol=objem(l),cmp=(X.porovnania||[]).filter(c=>vol>=c[0]).at(-1);
+ app.innerHTML=topbar()+`<div class="w">${hero(cerstvy?'Hotovo, výborná práca!':'Dnešný tréning')}<p class="sub">${esc(title(today(),l))} máš za sebou. Všetko je zapísané v kalendári.</p>${coach(rec.length?'oslavuje':'voda',pick(X.koniec,'koniec'))}
+ <div class="kpi" style="margin-top:0"><div><span class="k">Cviky</span><b class="b">${new Set(l.map(s=>s.ex)).size}</b></div><div><span class="k">Série</span><b>${l.length}</b></div></div>
+ <div class="sec"><span class="k">Čo si odcvičil</span><span class="m">ťuknutím opravíš</span></div><div class="card">${dayRows(today(),l)}</div>
+ ${vol?`<section class="card" style="margin-top:12px"><div class="stat"><span class="k">Dnes spolu zdvihnuté</span><b class="b" style="font-size:28px">${vol.toLocaleString('sk')} kg</b>${cmp?`<span>To je viac, než ${esc(cmp[1])}.</span>`:''}</div></section>`:''}
+ ${cestaKarta(1)}${ODM.length?`<button class="tok" data-go="odmeny"><span>${COIN}${l.length>=MINS?`Máš ${tokenov(wallet())}`:`Od ${MINS}. série získaš tokeny`}${ico.chev}</span></button>`:''}${teaser()}
+ ${rec.length?`<div class="sec"><span class="k">Osobné rekordy</span></div><div class="card">${rec.map(x=>`<div class="r"><span>${esc(exo(x).name)}<span class="m">${kg(best(l.filter(s=>s.ex===x)))}</span></span>${REK}</div>`).join('')}</div>`:''}
+ <div class="col"><button class="main" data-go="cvicit">Zavrieť</button></div></div>`;
+}
+// Zoznam cvikov je zámerne iba s názvami, obrázok je až v detaile cviku
+const partOf=()=>GROUPS[+location.hash.slice(8)];
+const exList=(l,bez)=>`<div class="card">${l.map(e=>{const td=setsOf(e.id).filter(s=>dkey(s.t)===today()).length;return `<button class="r" data-ex="${e.id}"><span>${esc(e.name)}${!bez&&jeObl(e.id)?`<span class="obl" role="img" aria-label="obľúbený">${ico.star}</span>`:''}<span class="m">${lastTxt(e.id)}</span></span>${td?`<span class="pill g">${ico.check}${serie(td)}</span>`:ico.chev}</button>`}).join('')}</div>`;
+// Obľúbené cviky: hviezdička pri cviku, vlastné okienko na úvode a prvé miesto v zozname partie
+const jeObl=id=>db.obl.includes(id), oblubene=()=>GROUPS.flatMap(g=>all().filter(e=>e.group===g&&jeObl(e.id)&&!db.hidden.includes(e.id)));
+function part(){
+ const g=partOf();if(!g)return home();const l=all().filter(e=>e.group===g&&!db.hidden.includes(e.id)).sort((a,b)=>jeObl(b.id)-jeObl(a.id));
+ app.innerHTML=topback('cvicit','Partia',g)+`<div class="w">${hero('Vyber cvik')}${hint('ukazuje','partia')}${exList(l)}
+ <div class="col"><button class="wide" data-act="new">Pridať vlastný cvik</button></div></div>`;
+}
+function favs(){
+ const l=oblubene();app.innerHTML=topback('cvicit','Cviky','Obľúbené')+`<div class="w">${hero('Obľúbené')}${l.length?hint('ukazuje','partia')+exList(l,1):`<p class="sub">Zatiaľ tu nič nie je. Otvor cvik a ťukni vpravo hore na hviezdičku.</p><button class="main" data-go="cvicit">Vybrať cvik</button>`}</div>`;
+}
+
+let draft={};
+function stepper(id,label,val,step,mode){return `<div class="st"><label for="${id}">${label}</label><div><button data-st="${id}" data-d="${-step}" aria-label="${label}, menej">${ico.minus}</button><input id="${id}" inputmode="${mode}" autocomplete="off" value="${num(val)}"><button data-st="${id}" data-d="${step}" aria-label="${label}, viac">${ico.plus}</button></div></div>`}
+const read=id=>{const x=parseFloat($(id).value.trim().replace(',','.'));return isFinite(x)?x:NaN};
+function values(a,b){const w=$(a).value.trim()===''?0:read(a),r=read(b);
+ if(!(w>=0&&w<=999)){toast('Skontroluj váhu.');$(a).focus();return}
+ if(!(Number.isInteger(r)&&r>=1&&r<=999)){toast('Skontroluj počet opakovaní.');$(b).focus();return}
+ return{w:Math.round(w*100)/100,r}}
+// História cviku: predošlé dni od najnovšieho, série s rovnakou váhou za sebou sú v jednom riadku
+const HN=10;let histId='',histVse=false;
+function historia(id){const d=[...byDay(setsOf(id).filter(s=>dkey(s.t)!==today())).values()].reverse();if(d.length<2)return'';const otv=histId===id,n=otv&&histVse?d.length:HN;
+ return `<details id="hist" class="hist"${otv?' open':''}><summary>História cviku${ico.chev}</summary><ol>${d.slice(0,n).map(l=>{const v=[];for(const s of l)v.at(-1)?.w===s.w?v.at(-1).r.push(s.r):v.push({w:s.w,r:[s.r]});
+  return `<li><span><b>${long(l[0].t)}</b><span class="m">${serie(l.length)}</span></span><span>${v.map(x=>`<span class="hv2"><b>${x.w>0?num(x.w)+'&nbsp;kg':'bez&nbsp;váhy'}</b> <span>× ${x.r.join(', ')}</span></span>`).join('')}</span></li>`}).join('')}</ol>${d.length>n?`<button class="plain" data-act="histvse">Ukázať aj staršie (${d.length-n})</button>`:''}</details>`}
+function exercise(id){
+ if(histId!==id){histId='';histVse=false}
+ const e=exo(id),td=setsOf(id).filter(s=>dkey(s.t)===today()),p=lastDay(id),sg=suggest(id),r=run(),it=via==='trening'&&item(id),f=feelOn(id,today());
+ if(draft.id!==id||draft.n!==td.length)draft={id,n:td.length,w:num(td.length?td.at(-1).w:sg.w),r:num(td.length?td.at(-1).r:sg.r)};
+ const nx=it&&nextEx(r,id),back=it?'trening':via==='cvicit'||via==='oblubene'?via:'partia-'+GROUPS.indexOf(e.group),pr=PRESET.find(x=>x.id===id),pol=pr?.polohy||['Začiatok','Koniec'];
+ const pozn=`<section class="card gap"><button class="r" data-act="pozn"><span>${db.pozn[id]?`<span class="k b">Poznámka</span><span class="pozn">${esc(db.pozn[id])}</span>`:'Pridať poznámku<span class="m">napríklad nastavenie sedadla</span>'}</span>${db.pozn[id]?'<em style="font-style:normal;font-size:14px;color:var(--p)">Upraviť</em>':ico.plus}</button></section>`;
+ app.innerHTML=topback(back,e.group,e.name,`<button class="round hv" data-act="oblub" aria-pressed="${jeObl(id)}" aria-label="Obľúbený cvik">${ico.star}</button>`)+`<div class="w">
+ <div class="steps">${stepper('vaha',WL[e.typ],0,e.step||1,'decimal')}${stepper('opak','Opakovania',10,1,'numeric')}</div>
+ <button class="main" data-act="save">${ico.check}Uložiť ${td.length+1}. sériu</button>${td.length?`<div class="dnes"><header><span class="k">Dnešné série</span><span class="m">ťuknutím opravíš</span></header><div class="card">${td.map((s,i)=>`<button data-set="${s.id}"${isRec(s)?' class="rek"':''} aria-label="${i+1}. séria: ${kg(s)}${isRec(s)?', rekord':''}, opraviť"><span class="m">${i+1}. séria</span><b>${s.w>0?num(s.w)+' kg':'bez váhy'}</b><b>${s.r} opak.</b>${isRec(s)?ico.cup:ico.pero}</button>`).reverse().join('')}</div></div>`:''}<div id="slot"></div>
+ <section class="card two gap" style="border-top-width:1px">${p.length?`<div class="stat" style="border-top:0"><span class="k">Minulý tréning</span><span class="m">${long(p[0].t)}</span><ol class="min">${p.map((s,i)=>`<li><span>${i+1}.</span> ${kg(s)}</li>`).join('')}</ol></div><div class="stat rada" style="border-top:0"><span class="k">${e.typ==='telo'&&!sg.w?'Dnes skús':'Odporúčaná váha'}</span><b>${sg.w?num(sg.w)+'&nbsp;kg':sg.r+'×'}</b><span class="m">${sg.w?'skús '+pl(sg.r,'opakovanie','opakovania','opakovaní'):'opakovaní'}</span></div>`:''}<p class="nav" style="grid-column:1/-1${p.length?'':';border-top:0'}">${esc(e.navod?sg.msg:sg.msg.replace(' podľa návodu nižšie',''))}</p>${historia(id)}</section>
+ <div id="odd" hidden>${hint(por('oddych')%4===2?'voda':'stopky','oddych')}</div>
+ ${td.length?` <div class="sec"><span class="k">Aký bol tento cvik?</span></div><div class="feel">${['Ľahký','Akurát','Ťažký'].map((x,i)=>`<button data-feel="${i+1}" aria-pressed="${f===i+1}">${x}</button>`).join('')}</div>${f?'<p class="nav" style="padding:8px 0 0">Podľa toho ti nabudúce navrhnem váhu.</p>':''}`:''}
+ <div class="col">${it?nx?`<button class="wide" data-ex="${nx.ex}">${td.length?'Ďalší cvik':'Preskočiť na'}: ${esc(exo(nx.ex).name)}</button>`:td.length?'<button class="wide" data-act="finish">Dokončiť tréning</button>':'':td.length?`<button class="wide" data-go="cvicit">Hotovo, ďalší cvik</button>`:''}</div>
+ ${db.pozn[id]?pozn:''}
+ ${e.navod?`<section class="card gap">${pr?.obrazok?`<div class="pic"><img src="${esc(pr.obrazok)}" width="1000" height="${pr.vyska||560}" alt="${pol.join(' a ')}: ${esc(e.name)}"></div><div class="two poz"><span class="k">1. ${pol[0]}</span><span class="k">2. ${pol[1]}</span></div>`:''}
+ <details id="navod"${p.length||td.length?'':' open'}><summary>Ako na to${ico.chev}</summary><div class="nav">${e.navod.map(x=>`<p>${esc(x)}</p>`).join('')}<p>Precvičuje: ${e.sval}${e.pomaha?`. Pomáha: ${e.pomaha}`:''}.</p></div>${coach(tip%2?'palec':'ukazuje',pick(X.rady?.[e.group],e.group),Array.isArray(X.rady?.[e.group]))}</details></section>`:''}
+ ${db.pozn[id]?'':pozn}
+ <div class="col">${it?'':`<button class="plain" data-act="exedit">${e.own?'Upraviť alebo odstrániť cvik':'Odstrániť cvik zo zoznamu'}</button>`}</div></div>`;
+ $('vaha').value=draft.w;$('opak').value=draft.r;
+}
+// Časovač prestávky počíta podľa hodín, takže platí aj po návrate do aplikácie
+let rest=0,tick,snd,lock;const box=$('rest'),rt=$('rtime'),rl=$('rlab'),rs=$('rstop'),rp=$('rplus');
+function paint(){const l=Math.max(0,Math.ceil((rest-Date.now())/1000)),slot=$('slot');if($('odd'))$('odd').hidden=!rest;box.classList.toggle('float',!slot);box.classList.toggle('on',!!rest);
+ if(slot)slot.append(box);else if(box.parentNode!==document.body)document.body.append(box);
+ if(!box.classList.contains('end')){rl.textContent=rest?'Časovač oddychu':'Oddych';rt.textContent=clock(rest?l:oddych())}rp.hidden=!rest;$('rmen').hidden=$('rviac').hidden=!!rest;rs.textContent=rest?'Zastaviť':'Spustiť'}
+function startRest(sec){rest=Date.now()+sec*1000;try{snd??=new AudioContext();snd.resume()}catch{}
+ navigator.wakeLock?.request('screen').then(l=>{lock?.release();lock=l;if(!rest)l.release()}).catch(()=>{});
+ box.classList.remove('end');clearInterval(tick);tick=setInterval(beat,250);paint()}
+function stopRest(){rest=0;clearInterval(tick);lock?.release();lock=null;box.classList.remove('end');paint();keep()}
+function beat(){const l=Math.ceil((rest-Date.now())/1000);if(l>0){rt.textContent=clock(l);return}
+ clearInterval(tick);if(l<-5){stopRest();return}
+ box.classList.add('end');rl.textContent='Oddych skončil';rt.textContent='Ďalšia séria';
+ navigator.vibrate?.([300,150,300]);try{[0,.35,.7].forEach(d=>{const o=snd.createOscillator(),g=snd.createGain();o.frequency.value=880;g.gain.value=.3;o.connect(g).connect(snd.destination);o.start(snd.currentTime+d);o.stop(snd.currentTime+d+.2)})}catch{}
+ tick=setTimeout(stopRest,6000)}
+rp.onclick=()=>startRest(Math.max(0,Math.ceil((rest-Date.now())/1000))+30);
+rs.onclick=()=>rest?stopRest():startRest(oddych());
+// Dĺžka oddychu sa nastavuje po 15 sekundách a pamätá sa pri každom cviku zvlášť
+const menOddych=d=>{const id=location.hash.slice(6);db.odd[id]=Math.max(15,Math.min(600,oddych(id)+d));save();paint()};
+$('rmen').innerHTML=ico.minus;$('rviac').innerHTML=ico.plus;$('rmen').onclick=()=>menOddych(-15);$('rviac').onclick=()=>menOddych(15);
+const row=(s,pre='')=>`<button class="r set" data-set="${s.id}"><span class="m">${pre}</span><b>${kg(s)}</b>${isRec(s)?REK:'<em>Upraviť</em>'}</button>`;
+
+let calM=null,calD=null;
+const MES=['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
+function dayCard(k,l){const min=Math.round((l.at(-1).t-l[0].t)/6e4),rec=new Set(l.filter(isRec).map(s=>s.ex)),xs=[...new Set(l.map(s=>s.ex))],gs=[...new Set(xs.map(x=>exo(x).group))];
+ return `<div class="sec"><span class="k">${k===today()?'Dnes':long(l[0].t)}</span><span class="m">${cviky(xs.length)} · ${serie(l.length)}${min>=5&&min<240?' · '+min+' min':''}</span></div><section class="card den">${gs.map(g=>`<h3>${esc(g)}</h3>
+ ${xs.filter(x=>exo(x).group===g).map(x=>`<button class="r" data-day="${k}" data-dx="${esc(x)}"><span>${esc(exo(x).name)}<span class="m">${l.filter(s=>s.ex===x).map(kg).join(' · ')}</span></span>${rec.has(x)?REK:ico.chev}</button>`).join('')}`).join('')}</section>`}
+// Koľko týždňov po sebe bol aspoň jeden tréning. Prebiehajúci týždeň bez tréningu sériu ešte nepreruší.
+function weekStreak(m){const has=w=>[...Array(7)].some((_,i)=>{const d=new Date(w);d.setDate(d.getDate()+i);return m.has(dkey(d))}),w=monday();let n=0;if(!has(w))w.setDate(w.getDate()-7);while(has(w)){n++;w.setDate(w.getDate()-7)}return n}
+function calendar(){
+ const m=byDay([...db.sets].sort((a,b)=>a.t-b.t)),head=topbar()+`<div class="w">${hero('Kalendár')}${hint('zapisuje','kalendar')}`;
+ if(!m.size){app.innerHTML=head+'<p class="sub">Keď uložíš prvú sériu, označí sa tu odcvičený deň.</p><button class="main" data-go="cvicit">Vybrať cvik</button></div>';return}
+ const now=new Date(),first=new Date(Math.min(...db.sets.map(s=>s.t)));calM??=new Date(now.getFullYear(),now.getMonth(),1);
+ const y=calM.getFullYear(),mo=calM.getMonth(),pre=`${y}-${String(mo+1).padStart(2,'0')}-`,ks=[...m.keys()].filter(k=>k.startsWith(pre)).sort();
+ if(!calD?.startsWith(pre))calD=ks.at(-1)||null;
+ const off=(new Date(y,mo,1).getDay()+6)%7,len=new Date(y,mo+1,0).getDate(),st=weekStreak(m),t=today();
+ const cells=[...Array(len)].map((_,i)=>{const k=pre+String(i+1).padStart(2,'0'),l=m.get(k),n=l&&new Set(l.map(s=>s.ex)).size;
+  return `<button data-cal="${k}" class="${l?'on ':''}${k===t?'now ':''}${k===calD?'sel':''}"${k>t?' disabled':''} aria-pressed="${k===calD}" aria-label="${i+1}. ${mo+1}.${l?', '+cviky(n):', bez tréningu'}"${i?'':` style="grid-column:${off+1}"`}><i>${i+1}</i><small>${n||''}</small></button>`}).join('');
+ const l=m.get(calD);
+ app.innerHTML=head+`<section class="card"><div class="mes"><button class="round" data-mes="-1" aria-label="Predošlý mesiac"${y*12+mo<=first.getFullYear()*12+first.getMonth()?' disabled':''}>${ico.back}</button><div><h2>${MES[mo]} ${y}</h2></div><button class="round" data-mes="1" aria-label="Ďalší mesiac"${y*12+mo>=now.getFullYear()*12+now.getMonth()?' disabled':''}>${ico.fwd}</button></div>
+ <div class="cal">${['Po','Ut','St','Št','Pi','So','Ne'].map(d=>`<span class="m">${d}</span>`).join('')}${cells}</div></section>
+ <div id="den" aria-live="polite">${l?dayCard(calD,l):`<div class="sec"><span class="k">${calD?long(new Date(calD+'T12:00')):MES[mo]}</span></div><div class="card"><p class="nav">${calD?'Tento deň bol bez tréningu.':'Tento mesiac je zatiaľ bez tréningu.'}</p></div>`}</div>
+ <section class="card gap"><div class="two"><div class="stat"><span class="k">${MES[mo]}</span><b>${pl(ks.length,'tréning','tréningy','tréningov')}</b></div><div class="stat"><span class="k b">Bez prestávky</span><b class="b">${pl(st,'týždeň','týždne','týždňov')}</b></div></div></section></div>`;
+}
+function daySets(k,x){const l=setsOf(x).filter(s=>dkey(s.t)===k);if(!l.length)return;open(`<h2>${esc(exo(x).name)}</h2><p class="m">${long(l[0].t)}</p><div class="card gap">${l.map((s,i)=>row(s,i+1+'. séria')).join('')}</div><div class="col">${k===today()?`<button class="wide" data-ex="${esc(x)}">Pridať ďalšiu sériu</button>`:''}<button class="red" data-act="cvikdel" data-k="${k}" data-x="${esc(x)}">Vymazať celý cvik z tohto dňa</button><button data-act="close">Zavrieť</button></div>`)}
+
+let sel='';
+function progress(){
+ const used=[...new Set([...db.sets].sort((a,b)=>b.t-a.t).map(s=>s.ex))];
+ if(!used.includes(sel))sel=used[0]||'';
+ const head=topbar()+`<div class="w">${hero('Pokrok','<span class="k b">Štatistiky</span>')}${hint(used.length?'graf':'spi',used.length?'pokrok':'prazdne')}`;
+ if(!used.length){app.innerHTML=head+'<p class="sub">Grafy sa ukážu po prvom tréningu.</p><button class="main" data-go="cvicit">Vybrať cvik</button></div>';return}
+ const l=setsOf(sel),bw=!l.some(s=>s.w>0),pts=[...byDay(l).values()].map(d=>({t:d[0].t,v:Math.max(...d.map(s=>bw?s.r:s.w)),o:d.reduce((a,s)=>a+s.r,0)})),show=pts.slice(-7),opak=show.map(a=>({t:a.t,v:a.o}));
+ const mon=monday(),days=[...byDay(db.sets).values()].map(d=>d[0].t);
+ const weeks=[...Array(6)].map((_,i)=>{const a=new Date(mon);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);return{n:days.filter(t=>t>=+a&&t<+b).length,l:i===0?'Tento':i===1?'Minulý':'od '+dm(a)}});
+ const mx=Math.max(...weeks.map(w=>w.n),3),u=bw?'×':' kg',b=best(l),rast=(p,u)=>{const d=p.at(-1).v-p[0].v;return d>0?`<span class="m" style="color:var(--p)">+${num(d)}${u}</span>`:''};
+ app.innerHTML=head+`<label class="k" for="cvik" style="margin-bottom:8px">Vybraný cvik</label><select id="cvik">${used.map(x=>`<option value="${esc(x)}"${x===sel?' selected':''}>${esc(exo(x).name)}</option>`).join('')}</select>
+ <section class="box"><header><h2>${bw?'Najviac opakovaní v sérii':'Najväčšia váha (kg)'}</h2>${rast(show,u)}</header>${pts.length>1?`<svg id="line" role="img" aria-label="${bw?'Graf najviac opakovaní v jednej sérii':'Graf najväčšej váhy'}"></svg>`:'<p class="nav" style="padding:0">Po ďalšom tréningu s týmto cvikom sa tu nakreslí graf.</p>'}</section>
+ ${pts.length>1?`<section class="box"><header><h2>Opakovania za tréning</h2>${rast(opak,'×')}</header><svg id="line2" role="img" aria-label="Graf počtu opakovaní za tréning"></svg><p class="m">spolu vo všetkých sériách</p></section>`:''}
+ <div class="kpi"><div><span class="k">${bw?'Najviac':'Najlepšia váha'}</span><b class="b">${bw?b.r+'×':num(b.w)+' kg'}</b><span class="m">${bw?'opakovaní':b.r+' opak.'}</span></div><div><span class="k">Tento cvik</span><b>${pts.length}×</b><span class="m">${pl(l.reduce((a,s)=>a+s.r,0),'opakovanie','opakovania','opakovaní')}</span></div></div>
+ <section class="box"><header><h2>Tréningy za týždeň</h2></header>${weeks.map(w=>`<div class="bar"><span class="m">${w.l}</span><i class="${w.n?'':'z'}" style="width:${w.n?w.n/mx*100:20}%">${w.n}</i></div>`).join('')}</section>${cestaKarta()}${poharKarta()}</div>`;
+ if(pts.length>1){draw('line',show);draw('line2',opak)}
+}
+function draw(id,p){const s=$(id),W=s.clientWidth,H=190,lo=Math.min(...p.map(a=>a.v)),hi=Math.max(...p.map(a=>a.v)),
+ x=i=>16+i*(W-32)/(p.length-1),y=v=>hi===lo?90:140-(v-lo)/(hi-lo)*106;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ s.innerHTML=[34,87,140].map(v=>`<path d="M0 ${v}H${W}" stroke="#c4c5d7" stroke-dasharray="3 3"/>`).join('')+`<path d="M0 160H${W}" stroke="#c4c5d7"/><polyline pathLength="1" points="${p.map((a,i)=>x(i)+','+y(a.v)).join(' ')}" fill="none" stroke="#0037b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+
+ p.map((a,i)=>{const L=i===p.length-1,an=i===0?'start':L?'end':'middle',X=i===0?0:L?W:x(i);return`<circle cx="${x(i)}" cy="${y(a.v)}" r="${L?5.5:4.5}" fill="${L?'#ff6b00':'#f8f9ff'}" stroke="${L?'#ff6b00':'#0037b0'}" stroke-width="2.5"/><text x="${X}" y="${y(a.v)-12}" text-anchor="${an}" font-size="13" font-weight="700" fill="#0b1c30" stroke="#fff" stroke-width="4" paint-order="stroke" font-family="Inter,sans-serif">${num(a.v)}</text>${p.length<5||(p.length-1-i)%2===0?`<text x="${X}" y="180" text-anchor="${an}" font-size="12" fill="#434655" font-family="Inter,sans-serif">${dm(a.t).replace(' ','')}</text>`:''}`}).join('')}
+
+function render(){if(location.hash==='#historia')history.replaceState(null,'','#kalendar');if(spr)spr.r=location.hash;
+ const h=location.hash.slice(1),r=h.startsWith('cvik-')?'cvik':h.startsWith('partia-')?'partia':h.startsWith('hra-')?'hrat':['kalendar','pokrok','trening','hotovo','odmeny','hra','oblubene'].includes(h)?h:'cvicit';
+ if(r==='cvik')exercise(h.slice(5));else if(r==='kalendar')calendar();else if(r==='pokrok')progress();else if(r==='trening')workout();else if(r==='partia')part();else if(r==='oblubene')favs();else if(r==='hotovo')summary();else if(r==='odmeny')shop();else if(r==='hra')games();else if(r==='hrat')game(h.slice(4));else home();
+ $('nav-odmeny').hidden=!ODM.length;$('nav-odmeny').classList.toggle('hrat',!!canAny());
+ cestaScena();paint();if(['cvicit','hotovo','pokrok'].includes(r))novyPohar();for(const b of document.querySelectorAll('nav button'))b.dataset.go===(['kalendar','pokrok'].includes(r)?r:['odmeny','hra','hrat'].includes(r)?'odmeny':'cvicit')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+function keep(){if(!demo&&!spr)try{localStorage.setItem(POS,JSON.stringify({h:location.hash,draft,rest,t:Date.now()}))}catch{}}
+// Krátky pohyb jedného prvku, napríklad hviezdičky alebo novej série
+const hyb=(el,od,ms=220,cez)=>{if(el&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate(cez?[od,cez,{}]:[od,{}],{duration:ms,easing:'ease-out'})};
+const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
+document.addEventListener('toggle',e=>{if(e.target.id==='hist'&&e.target.isConnected){histId=e.target.open?location.hash.slice(6):'';if(!e.target.open)histVse=false}},true);
+addEventListener('hashchange',ev=>{const to=location.hash,fr=(ev.oldURL.split('#')[1]||'cvicit');if(to.startsWith('#cvik-')){if(!fr.startsWith('cvik-'))via=['trening','cvicit','oblubene'].includes(fr)?fr:''}if(dlg.open)dlg.close();$('toast').className='';zrus();if(to!=='#hotovo'&&fr==='hotovo')cerstvy=false;render();if(!spr&&!to.startsWith('#hra-'))hyb(app.querySelector(':scope>.w'),{opacity:0,transform:'translateY(8px)'},200);if(!location.hash.startsWith('#kalendar'))calM=calD=null;scrollTo(0,0);keep()});
+
+let cur=null,via=run()?'trening':'';
+function open(html,trieda=''){dlg.className=trieda;dlg.innerHTML=html;if(!dlg.open)dlg.showModal()}
+function editSet(id){const s=db.sets.find(x=>x.id===id);if(!s)return;cur=s;
+ open(`<h2>${esc(exo(s.ex).name)}</h2><p class="m">${long(s.t)}</p><div class="steps">${stepper('evaha',WL[exo(s.ex).typ],s.w,exo(s.ex).step||1,'decimal')}${stepper('eopak','Opakovania',s.r,1,'numeric')}</div><div class="col"><button class="main" data-act="setsave">Uložiť zmenu</button><button class="red" data-act="setdel">Vymazať sériu</button><button data-act="close">Zrušiť</button></div>`)}
+function exForm(e){cur=e||null;open(`<h2>${e?'Upraviť cvik':'Nový cvik'}</h2><label class="lab" for="nazov">Názov cviku</label><input class="txt" id="nazov" maxlength="50" autocomplete="off" value="${e?esc(e.name):''}"><label class="lab" for="skup">Čo precvičuje</label><select id="skup">${GROUPS.map(g=>`<option${g===(e?.group||(location.hash.startsWith('#partia-')&&partOf())||'Hrudník')?' selected':''}>${g}</option>`).join('')}</select><div class="col"><button class="main" data-act="exsave">${e?'Uložiť zmenu':'Pridať cvik'}</button>${e?'<button class="red" data-act="exhide">Odstrániť zo zoznamu</button>':''}<button data-act="close">Zrušiť</button></div>`)}
+const framed=(()=>{try{return self!==top}catch{return true}})();
+
+const act={
+ tip(){if(demo)tip++;const y=scrollY,o=$('navod')?.open;render();if($('navod'))$('navod').open=o;scrollTo(0,y)},
+ trener(){db.bezTrenera=!db.bezTrenera;save();dlg.close();render()},
+ oblub(){const id=location.hash.slice(6),je=jeObl(id);db.obl=je?db.obl.filter(x=>x!==id):[...db.obl,id];save();document.querySelector('.hv').setAttribute('aria-pressed',!je);hyb(document.querySelector('.hv svg'),{transform:'scale(1)'},je?200:420,{transform:je?'scale(.75)':'scale(1.45) rotate(18deg)'});if(!je)hyb(document.querySelector('.hv'),{boxShadow:'0 0 0 0 #ff6b0080'},450,{boxShadow:'0 0 0 12px #ff6b0000'});toast(je?'Cvik už nie je v obľúbených.':'Cvik je v obľúbených, nájdeš ho na úvode.')},
+ vitaj(){welcome()},sprdal(){spr.i<spr.l.length-1?sprKrok(spr.i+1):sprKoniec()},sprkon(){sprKoniec()},hraj(){hraj()},volno(){hraj(1)},pokr(){if(G?.on){G.pauza=false;odpocet(3)}},
+ kup(){const o=cur;if(wallet()<o.cena)return;const k={id:uid(),nazov:o.nazov,cena:o.cena,t:Date.now(),hotovo:0};db.kupy.push(k);if(!save()){db.kupy.pop();return}render();voucher(k.id)},
+ vratodm(){const k=cur;db.kupy=db.kupy.filter(x=>x!==k);save();dlg.close();render();toast('Tokeny máš späť.',()=>{db.kupy.push(k);save()})},
+ vyuzite(){const k=cur;k.hotovo=Date.now();save();dlg.close();render();toast('Dúfam, že to stálo za to.',()=>{k.hotovo=0;save()})},
+ async posli(){const text=String(O.sprava||'{odmena}').replace('{odmena}',()=>cur.nazov);if(!framed&&navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  dlg.close();navigator.clipboard?.writeText(text).then(()=>toast('Správa je skopírovaná, stačí ju vložiť.'),()=>toast('Správu sa nepodarilo skopírovať.'))},
+ warm(){const r=run();r.warm=!r.warm;save();render();hyb(document.querySelector('[data-act=warm] .tick'),{transform:'scale(.7)'},260,{transform:'scale(1.2)'})},
+ finish(){const r=run();stopRest();if(todays().length){db.hot=Date.now();cerstvy=true}if(!r){save();go('hotovo');return}if(!db.sets.some(s=>s.t>=r.t)){db.runs.pop();save();go('cvicit');return}r.end=Date.now();save();go('hotovo')},
+ save(){const v=values('vaha','opak');if(!v)return;const id=location.hash.slice(6),s={id:uid(),ex:id,...v,t:Date.now()},pred=earned();db.sets.push(s);if(!save()){db.sets.pop();return}
+  navigator.storage?.persist?.().catch(()=>{});startRest(oddych(id));render();keep();hyb(document.querySelector('.dnes .card button:first-child'),{opacity:0,transform:'translateY(-10px)',backgroundColor:'#ffd9bf'},450);
+  const rk=isRec(s),plus=ODM.length?earned()-pred:0;toast((plus>0?`Získavaš ${tokenov(plus)}! `:'')+(v.r===13&&X.trinastka&&todays().filter(x=>x.r===13).length===1?X.trinastka+' '+(rk?'Nový rekord! ':''):rk?(!db.bezTrenera&&pick(X.rekord,'rekord')||'Nový rekord!')+' ':plus>0?'':'Uložené: ')+kg(s),()=>{db.sets=db.sets.filter(x=>x!==s);draft={id,n:setsOf(id).filter(x=>dkey(x.t)===today()).length,w:num(s.w),r:num(s.r)};save();stopRest()},rk);},
+ setsave(){const v=values('evaha','eopak');if(!v)return;Object.assign(cur,v);save();dlg.close();render();toast('Zmena je uložená.')},
+ setdel(){const s=cur;db.sets=db.sets.filter(x=>x!==s);save();dlg.close();render();toast('Séria je vymazaná.',()=>{db.sets.push(s);save()})},
+ cvikdel(d){const l=db.sets.filter(s=>s.ex===d.x&&dkey(s.t)===d.k);db.sets=db.sets.filter(s=>!l.includes(s));save();dlg.close();render();toast('Cvik je z tohto dňa vymazaný.',()=>{db.sets.push(...l);save()})},
+ new(){exForm()},
+ histvse(){histVse=true;const y=scrollY;render();scrollTo(0,y);document.querySelectorAll('#hist li').forEach((x,i)=>i>=HN&&hyb(x,{opacity:0,transform:'translateY(-6px)'}))},
+ exedit(){const e=exo(location.hash.slice(6));if(e.own)exForm(e);else{cur=e;open(`<h2>Odstrániť zo zoznamu?</h2><p>${esc(e.name)} zmizne zo zoznamu cvikov. Záznamy zostanú a cvik sa dá vrátiť v nastaveniach.</p><div class="col"><button class="red" data-act="exhide">Odstrániť</button><button data-act="close">Zrušiť</button></div>`)}},
+ exsave(){const name=$('nazov').value.trim(),group=$('skup').value;if(!name){toast('Napíš názov cviku.');$('nazov').focus();return}
+  const same=all().find(e=>e.name.toLowerCase()===name.toLowerCase()&&e.id!==cur?.id);
+  if(same){db.hidden=db.hidden.filter(x=>x!==same.id);save();dlg.close();go('cvik-'+same.id);toast('Tento cvik už v zozname je.');return}
+  if(cur){Object.assign(db.own.find(e=>e.id===cur.id),{name,group});save();dlg.close();render()}
+  else{const id='v'+uid();db.own.push({id,name,group});save();dlg.close();go('cvik-'+id)}},
+ exhide(){const id=cur.id;db.hidden.push(id);const g=GROUPS.indexOf(exo(id).group);save();dlg.close();go('partia-'+g);toast('Cvik je odstránený zo zoznamu.',()=>{db.hidden=db.hidden.filter(x=>x!==id);save()})},
+ more(){open(`<h2>Záloha a nastavenia</h2><p>Záznamy sú uložené iba v tomto telefóne. Raz za čas si ich zálohuj.</p><div class="col"><button data-act="backup">Uložiť zálohu</button><button data-act="pick">Obnoviť zo zálohy</button>${db.hidden.length?`<button data-act="unhide">Vrátiť odstránené cviky (${db.hidden.length})</button>`:''}<button data-act="trener">${db.bezTrenera?'Zapnúť':'Vypnúť'} mini trénera</button><button data-act="vitaj">Pustiť sprievodcu</button><button data-act="close">Zavrieť</button></div><p class="nav" style="padding:14px 0 0;font-size:14px">Mini tréner je paródia. Jeho vety sú vymyslené žarty. Niektoré sa inšpirujú známymi výrokmi, nie sú to však citáty. Trasa na Rysy: © prispievatelia OpenStreetMap.</p><input type="file" id="subor" accept=".json,.txt,application/json,text/plain" hidden>`)},
+ pozn(){const id=location.hash.slice(6);open(`<h2>Poznámka k cviku</h2><p class="m">${esc(exo(id).name)}</p><textarea class="txt gap" id="ptxt" rows="3" maxlength="200" placeholder="Sedadlo na 4, opierka na 2">${esc(db.pozn[id]||'')}</textarea><div class="col"><button class="main" data-act="poznsave">Uložiť</button><button data-act="close">Zrušiť</button></div>`)},
+ poznsave(){const id=location.hash.slice(6),v=$('ptxt').value.trim();if(v)db.pozn[id]=v;else delete db.pozn[id];save();dlg.close();render()},
+ async backup(){const stamp=()=>{db.zaloha=Date.now();save();if(dlg.open)dlg.close();render()},txt=JSON.stringify(db);
+  // Na telefóne sa záloha dá rovno poslať, napríklad cez WhatsApp alebo mail
+  if(!framed)try{const f=new File([txt],'moj-trening-'+today()+'.txt',{type:'text/plain'});if(/Android|iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'Záloha tréningu'});stamp();toast('Záloha je odoslaná.');return}}catch(e){if(e.name==='AbortError')return}
+  if(framed){navigator.clipboard.writeText(txt).then(()=>toast('Záloha je skopírovaná.'),()=>toast('Zálohu sa nepodarilo skopírovať.'));dlg.close();return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='moj-trening-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);stamp();toast('Záloha je v stiahnutých súboroch.')},
+ pick(){$('subor').click()},
+ unhide(){db.hidden=[];save();dlg.close();render()},
+ close(){dlg.close()}};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.start){const r=run();if(r?.plan!==d.start){if(r){if(db.sets.some(s=>s.t>=r.t))r.end=Date.now();else db.runs.pop()}db.runs.push({plan:d.start,t:Date.now(),end:0,warm:false});save()}go('trening')}
+ else if(d.feel){const id=location.hash.slice(6);db.feel=db.feel.filter(f=>!(f.ex===id&&dkey(f.t)===today()));db.feel.push({ex:id,t:Date.now(),f:+d.feel});save();render();hyb(document.querySelector('.feel [aria-pressed=true]'),{transform:'scale(.94)'},240,{transform:'scale(1.04)'})}
+ else if(d.go)go(d.go);else if(d.ex){go('cvik-'+d.ex)}else if(d.mes){calM=new Date(calM.getFullYear(),calM.getMonth()+ +d.mes,1);calD=null;render();hyb(document.querySelector('.cal'),{opacity:0,transform:`translateX(${d.mes*18}px)`})}
+ else if(d.cal){calD=d.cal;render();hyb($('den'),{opacity:0,transform:'translateY(8px)'});{const over=$('den').getBoundingClientRect().top+230-innerHeight;if(over>0)scrollBy({top:over,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}document.querySelector(`[data-cal="${d.cal}"]`)?.focus({preventScroll:true})}
+ else if(d.kupa)voucher(d.kupa);else if(d.pohar)oslava(+d.pohar);
+ else if(d.odm){const o=cur=ODM[d.odm],m=wallet();open(`<h2>${esc(o.nazov)}</h2><p class="nav" style="padding:4px 0 12px">${esc(o.popis)}</p><span class="cena">${COIN}${o.cena}</span><div class="col">${m>=o.cena?`<button class="main" data-act="kup">Kúpiť za ${tokenov(o.cena)}</button>`:`<p class="m">Máš ${m}, ešte ti chýba ${o.cena-m}.</p>`}<button data-act="close">Zavrieť</button></div>`)}
+ else if(d.day)daySets(d.day,d.dx);else if(d.set)editSet(d.set);else if(d.act)act[d.act](d);
+ else if(d.st){const v=read(d.st)||0,lo=d.st.endsWith('opak')?1:0;$(d.st).value=num(Math.min(999,Math.max(lo,v+ +d.d)));hyb($(d.st),{transform:`translateY(${d.d>0?7:-7}px)`,opacity:.4},140);mem()}});
+function mem(){if($('vaha')&&!dlg.open){draft.w=$('vaha').value;draft.r=$('opak').value;keep()}}
+document.addEventListener('input',mem);
+document.addEventListener('focusin',e=>{if(e.target.matches('.st input'))e.target.select()});
+document.addEventListener('change',async e=>{
+ if(e.target.id==='cvik'){sel=e.target.value;progress()}
+ if(e.target.id==='subor'&&e.target.files[0]){try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o?.sets))throw 0;
+  const old=db,n=clean(o),ids=new Set(db.sets.map(s=>s.id)),own=new Set(db.own.map(s=>s.id));
+  db={v:1,bezTrenera:db.bezTrenera,zaloha:db.zaloha,hot:db.hot,osl:Math.max(db.osl,n.osl),naj:{b:Math.max(db.naj.b,n.naj.b),c:Math.max(db.naj.c,n.naj.c)},pozn:{...n.pozn,...db.pozn},hry:[...db.hry,...n.hry.filter(h=>!db.hry.some(x=>x.t===h.t))].sort((a,b)=>a.t-b.t),kupy:[...db.kupy,...n.kupy.filter(k=>!db.kupy.some(x=>x.id===k.id))],own:[...db.own,...n.own.filter(x=>!own.has(x.id))],hidden:db.hidden,odd:{...n.odd,...db.odd},obl:[...new Set([...db.obl,...n.obl])],sets:[...db.sets,...n.sets.filter(s=>!ids.has(s.id))],
+   feel:[...db.feel,...n.feel.filter(f=>!db.feel.some(x=>x.ex===f.ex&&x.t===f.t))].sort((a,b)=>a.t-b.t),runs:[...db.runs,...n.runs.filter(r=>!db.runs.some(x=>x.t===r.t))].sort((a,b)=>a.t-b.t)};save();dlg.close();render();toast('Záloha je obnovená.',()=>{db=old;save()})}catch{toast('Tento súbor nie je záloha tréningu.')}}});
+let day=today();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauza();else if(G?.on)return;if(!document.hidden&&day!==today()){day=today();novyDen();calM=calD=null;if(!dlg.open)render()}});
+let rw=innerWidth;addEventListener('resize',()=>{if(G?.on&&$('platno')){rozmer();kresli()}if(innerWidth!==rw){rw=innerWidth;if($('line'))progress()}});
+
+if(!PLANS.length&&window.TRENINGY&&!warn.length)warn.push('V súbore treningy.js nie je žiadny tréning.');
+$('demo').hidden=!demo;
+if(demo)history.replaceState(null,'','#cvicit');
+else if(!location.hash)try{const p=JSON.parse(localStorage.getItem(POS));if(p&&Date.now()-p.t<36e5&&p.h.startsWith('#cvik-')){draft=p.draft||{};history.replaceState(null,'','#cvicit');location.hash=p.h;if(p.rest>Date.now())startRest(Math.ceil((p.rest-Date.now())/1000))}}catch{}
+render();
+if(location.hash==='#vitaj'){history.replaceState(null,'','#cvicit');welcome()}
+else if(!demo)try{if(!localStorage.getItem('moj-trening-vitaj'))welcome()}catch{}
+if('serviceWorker' in navigator&&!framed&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
