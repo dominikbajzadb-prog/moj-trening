@@ -58,6 +58,9 @@ window.TEXTY = {
     koniec: { nadpis: `A to je všetko`, text: `Toto bola iba skúška, tvoje záznamy začínajú načisto. Sprievodcu si vieš pustiť znova, je dole na úvode v Zálohe a nastaveniach. Držím ti palce!`, podpis: `Dominik` },
   },
 
+  // Do tohto dňa vrátane ostávajú prvé hlášky, od ďalšieho dňa sa každý deň menia
+  prveHlaskyDo: `2026-12-24`,
+
   // Úvodná obrazovka: každý deň iná hláška, po ťuknutí tréner iba poskočí
   uvod: [
     `Bol si v 5 proti 5, takže tlak zvládaš. Dnes skús tlak na hrudník.`,
