@@ -214,6 +214,9 @@ body.hra main{display:flex;flex-direction:column;flex:1;min-height:0}
 /* Deň v kalendári: partia je nadpis s oranžovým pásikom, cviky sú pod ňou odsadené */
 .den h3{display:flex;align-items:center;gap:10px;background:var(--mid);padding:10px 16px;font:800 19px/1.3 var(--disp)}.den h3::before{content:'';width:6px;height:22px;border-radius:99px;background:var(--acc)}
 .den .r{padding-left:32px}
+/* Obľúbené: pri usporiadaní má každý cvik šípky */
+.usp{min-height:44px;padding:6px 16px;font-size:15px;white-space:nowrap;align-self:center}.usp[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
+.obls div.r{padding-right:12px;padding-block:6px}.posun{display:flex;gap:8px;flex:none}.posun .round{color:var(--pt)}.posun .round:disabled{opacity:.35;cursor:default}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:3}
 nav>div{max-width:520px;margin:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 6px}
 nav button{border:0;background:none;border-radius:0;height:71px;padding:0;font:500 13px var(--num);color:var(--soft);display:grid;justify-items:center;align-content:center;gap:4px}
@@ -702,7 +705,7 @@ for(const d of['mousedown','click'])document.addEventListener(d,e=>{if(!spr||sd.
  e.preventDefault();e.stopImmediatePropagation();if(d==='click'){const b=sd.querySelector('.svet');b.classList.remove('sem');b.offsetWidth;b.classList.add('sem')}},true);
 addEventListener('hashchange',()=>setTimeout(sprOver));addEventListener('resize',()=>sprMiesto(1));
 const IC=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const ico={star:IC('m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'),chev:IC('m9 5 7 7-7 7'),back:IC('M20 12H4m7-7-7 7 7 7'),fwd:IC('M4 12h16m-7-7 7 7-7 7'),play:IC('M8 5v14l11-7z'),check:IC('m5 12.5 4.5 4.5L19 7.5'),pero:IC('M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5'),minus:IC('M5 12h14'),plus:IC('M5 12h14M12 5v14'),cup:IC('M8 21h8M12 16v5M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.5 4M17 6h3v1a4 4 0 0 1-3.5 4')};
+const ico={star:IC('m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'),chev:IC('m9 5 7 7-7 7'),back:IC('M20 12H4m7-7-7 7 7 7'),fwd:IC('M4 12h16m-7-7 7 7-7 7'),hore:IC('M12 20V4m-7 7 7-7 7 7'),dole:IC('M12 4v16m-7-7 7 7 7-7'),play:IC('M8 5v14l11-7z'),check:IC('m5 12.5 4.5 4.5L19 7.5'),pero:IC('M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5'),minus:IC('M5 12h14'),plus:IC('M5 12h14M12 5v14'),cup:IC('M8 21h8M12 16v5M7 4h10v6a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.5 4M17 6h3v1a4 4 0 0 1-3.5 4')};
 const D2=['Ne','Po','Ut','St','Št','Pi','So'];
 const topbar=()=>`<div class="top"><div class="w"><span class="dot"></span>Môj tréning<span class="date">${D2[new Date().getDay()]} ${dm(Date.now())}</span></div></div>`;
 const topback=(go,kick,title,vpravo='')=>`<div class="top"><div class="w"><button class="round" data-go="${go}" aria-label="Späť">${ico.back}</button><div>${kick?`<span class="k b">${esc(kick)}</span>`:''}<h1>${esc(title)}</h1></div>${vpravo}</div></div>`;
@@ -759,16 +762,19 @@ function summary(){
 }
 // Zoznam cvikov je zámerne iba s názvami, obrázok je až v detaile cviku
 const partOf=()=>GROUPS[+location.hash.slice(8)];
-const exList=(l,bez)=>`<div class="card">${l.map(e=>{const td=setsOf(e.id).filter(s=>dkey(s.t)===today()).length;return `<button class="r" data-ex="${e.id}"><span>${esc(e.name)}${!bez&&jeObl(e.id)?`<span class="obl" role="img" aria-label="obľúbený">${ico.star}</span>`:''}<span class="m">${lastTxt(e.id)}</span></span>${td?`<span class="pill g">${ico.check}${serie(td)}</span>`:ico.chev}</button>`}).join('')}</div>`;
-// Obľúbené cviky: hviezdička pri cviku, vlastné okienko na úvode a prvé miesto v zozname partie
-const jeObl=id=>db.obl.includes(id), oblubene=()=>GROUPS.flatMap(g=>all().filter(e=>e.group===g&&jeObl(e.id)&&!db.hidden.includes(e.id)));
+const exRad=(l,bez)=>l.map(e=>{const td=setsOf(e.id).filter(s=>dkey(s.t)===today()).length;return `<button class="r" data-ex="${e.id}"><span>${esc(e.name)}${!bez&&jeObl(e.id)?`<span class="obl" role="img" aria-label="obľúbený">${ico.star}</span>`:''}<span class="m">${lastTxt(e.id)}</span></span>${td?`<span class="pill g">${ico.check}${serie(td)}</span>`:ico.chev}</button>`}).join(''), exList=l=>`<div class="card">${exRad(l)}</div>`;
+// Obľúbené cviky: hviezdička pri cviku, vlastné okienko na úvode a prvé miesto v zozname partie. Poradie v db.obl si určuje sám.
+const jeObl=id=>db.obl.includes(id), poradie=id=>(db.obl.indexOf(id)+1)||1/0, oblubene=()=>all().filter(e=>jeObl(e.id)&&!db.hidden.includes(e.id)).sort((a,b)=>poradie(a.id)-poradie(b.id));
 function part(){
- const g=partOf();if(!g)return home();const l=all().filter(e=>e.group===g&&!db.hidden.includes(e.id)).sort((a,b)=>jeObl(b.id)-jeObl(a.id));
+ const g=partOf();if(!g)return home();const l=all().filter(e=>e.group===g&&!db.hidden.includes(e.id)).sort((a,b)=>jeObl(b.id)-jeObl(a.id)||(jeObl(a.id)?poradie(a.id)-poradie(b.id):0));
  app.innerHTML=topback('cvicit','Partia',g)+`<div class="w">${hero('Vyber cvik')}${hint('ukazuje','partia')}${exList(l)}
  <div class="col"><button class="wide" data-act="new">Pridať vlastný cvik</button></div></div>`;
 }
+let triedi=false; // práve presúva obľúbené cviky šípkami
 function favs(){
- const l=oblubene();app.innerHTML=topback('cvicit','Cviky','Obľúbené')+`<div class="w">${hero('Obľúbené')}${l.length?hint('ukazuje','partia')+exList(l,1):`<p class="sub">Zatiaľ tu nič nie je. Otvor cvik a ťukni vpravo hore na hviezdičku.</p><button class="main" data-go="cvicit">Vybrať cvik</button>`}</div>`;
+ const l=oblubene(),da=l.length>1;if(!da)triedi=false;
+ const sipka=(e,o,ide)=>`<button class="round" data-act="posun" data-id="${esc(e.id)}" data-o="${o}" aria-label="${esc(e.name)}: posunúť ${o<0?'vyššie':'nižšie'}"${ide?'':' disabled'}>${o<0?ico.hore:ico.dole}</button>`;
+ app.innerHTML=topback('cvicit','Cviky','Obľúbené')+`<div class="w">${hero('Obľúbené',da?`<button class="usp" data-act="triedit" aria-pressed="${triedi}">${triedi?'Hotovo':'Usporiadať'}</button>`:'')}${l.length?(triedi?'<p class="sub">Šípkami posuň cvik vyššie alebo nižšie.</p>':hint('ukazuje','partia'))+`<div class="card obls">${triedi?l.map((e,i)=>`<div class="r"><span>${esc(e.name)}</span><span class="posun">${sipka(e,-1,i>0)}${sipka(e,1,i<l.length-1)}</span></div>`).join(''):exRad(l,1)}</div>`:`<p class="sub">Zatiaľ tu nič nie je. Otvor cvik a ťukni vpravo hore na hviezdičku.</p><button class="main" data-go="cvicit">Vybrať cvik</button>`}</div>`;
 }
 
 let draft={};
@@ -881,7 +887,7 @@ function keep(){if(!demo&&!spr)try{localStorage.setItem(POS,JSON.stringify({h:lo
 const hyb=(el,od,ms=220,cez)=>{if(el&&!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate(cez?[od,cez,{}]:[od,{}],{duration:ms,easing:'ease-out'})};
 const go=h=>{if(location.hash==='#'+h)render();else location.hash=h};
 document.addEventListener('toggle',e=>{if(e.target.id==='hist'&&e.target.isConnected){histId=e.target.open?location.hash.slice(6):'';if(!e.target.open)histVse=false}},true);
-addEventListener('hashchange',ev=>{const to=location.hash,fr=(ev.oldURL.split('#')[1]||'cvicit');if(to.startsWith('#cvik-')){if(!fr.startsWith('cvik-'))via=['trening','cvicit','oblubene'].includes(fr)?fr:''}if(dlg.open)dlg.close();$('toast').className='';zrus();if(to!=='#hotovo'&&fr==='hotovo')cerstvy=false;render();if(!spr&&!to.startsWith('#hra-'))hyb(app.querySelector(':scope>.w'),{opacity:0,transform:'translateY(8px)'},200);if(!location.hash.startsWith('#kalendar'))calM=calD=null;scrollTo(0,0);keep()});
+addEventListener('hashchange',ev=>{const to=location.hash,fr=(ev.oldURL.split('#')[1]||'cvicit');if(to.startsWith('#cvik-')){if(!fr.startsWith('cvik-'))via=['trening','cvicit','oblubene'].includes(fr)?fr:''}if(dlg.open)dlg.close();$('toast').className='';zrus();triedi=false;if(to!=='#hotovo'&&fr==='hotovo')cerstvy=false;render();if(!spr&&!to.startsWith('#hra-'))hyb(app.querySelector(':scope>.w'),{opacity:0,transform:'translateY(8px)'},200);if(!location.hash.startsWith('#kalendar'))calM=calD=null;scrollTo(0,0);keep()});
 
 let cur=null,via=run()?'trening':'';
 function open(html,trieda=''){dlg.className=trieda;dlg.innerHTML=html;if(!dlg.open)dlg.showModal()}
@@ -903,6 +909,9 @@ const act={
  tip(){if(demo)tip++;const y=scrollY,o=$('navod')?.open;render();if($('navod'))$('navod').open=o;scrollTo(0,y)},
  vzhlad(d){vzhlad(d.v);document.querySelectorAll('[data-act=vzhlad]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===d.v))},
  trener(){db.bezTrenera=!db.bezTrenera;save();dlg.close();render()},
+ triedit(){triedi=!triedi;render()},
+ posun(d){const o=+d.o,l=oblubene(),e=l.find(x=>x.id===d.id),s=l[l.indexOf(e)+o];if(!s)return;const a=[...db.obl],i=a.indexOf(e.id),j=a.indexOf(s.id);[a[i],a[j]]=[a[j],a[i]];db.obl=a;save();render();
+  const b=[-1,1].map(k=>document.querySelector(`[data-act=posun][data-id="${CSS.escape(e.id)}"][data-o="${k}"]`)),t=b[o<0?0:1];(t.disabled?b[o<0?1:0]:t).focus({preventScroll:true});hyb(t.closest('.r'),{transform:`translateY(${-o*100}%)`,background:'var(--mid)'},220)},
  oblub(){const id=location.hash.slice(6),je=jeObl(id);db.obl=je?db.obl.filter(x=>x!==id):[...db.obl,id];save();document.querySelector('.hv').setAttribute('aria-pressed',!je);hyb(document.querySelector('.hv svg'),{transform:'scale(1)'},je?200:420,{transform:je?'scale(.75)':'scale(1.45) rotate(18deg)'});if(!je)hyb(document.querySelector('.hv'),{boxShadow:'0 0 0 0 #ff6b0080'},450,{boxShadow:'0 0 0 12px #ff6b0000'});toast(je?'Cvik už nie je v obľúbených.':'Cvik je v obľúbených, nájdeš ho na úvode.')},
  vitaj(){welcome()},sprdal(){spr.i<spr.l.length-1?sprKrok(spr.i+1):sprKoniec()},sprkon(){sprKoniec()},hraj(){hraj()},volno(){hraj(1)},pokr(){if(G?.on){G.pauza=false;odpocet(3)}},
  kup(){const o=cur;if(wallet()<o.cena||vybrana(o))return;const k={id:uid(),odm:o.id,nazov:o.nazov,cena:o.cena,t:Date.now(),hotovo:0};db.kupy.push(k);if(!save()){db.kupy.pop();return}render();voucher(k.id)},
