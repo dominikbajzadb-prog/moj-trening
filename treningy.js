@@ -6,7 +6,7 @@
 //  - tréningov môže byť koľko chceš, idú po sebe dokola; pole id existujúceho tréningu nemeň
 //
 // Hrudník: hrudstroj, bench, cinkyhrud, pecdeck
-// Chrbát:  kladka, veslo, cinkaveslo
+// Chrbát:  kladka, veslo, strojveslo, cinkaveslo
 // Ramená:  ramstroj, ramena, upaz
 // Biceps:  biceps, bicepsos, kladivo, bicepskladka
 // Triceps: triceps, tricepshlava
